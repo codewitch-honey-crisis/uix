@@ -54,7 +54,7 @@ namespace uix {
         }
         /// @brief Copies a label
         /// @param rhs The label to copy
-        label(const label& rhs) {
+        label(const label& rhs) : base_type() {
             this->do_copy_control(rhs);
         }
         /// @brief Copies a label

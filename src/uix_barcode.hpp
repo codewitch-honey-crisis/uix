@@ -199,7 +199,7 @@ namespace uix {
             this->do_move_control(rhs);
             return *this;
         }
-        barcode(const barcode& rhs) {
+        barcode(const barcode& rhs) : base_type() {
             this->do_copy_control(rhs);
         }
         barcode& operator=(const barcode& rhs) {
@@ -270,7 +270,7 @@ namespace uix {
         virtual void on_after_resize() override {
             m_dirty = true;
         }
-        virtual void on_paint(control_surface_type& destination, const srect16& clip) override {
+        virtual void on_paint(control_surface_type& destination, const srect16& /*clip*/) override {
             // if can't draw for some reason, dirty will be true
             if(m_dirty) {
                 return;

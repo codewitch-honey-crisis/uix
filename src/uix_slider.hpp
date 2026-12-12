@@ -180,7 +180,7 @@ class slider : public control<ControlSurfaceType> {
     }
     /// @brief Copies a slider control
     /// @param rhs The control to copy
-    slider(const slider& rhs) {
+    slider(const slider& rhs) : base_type() {
         do_copy_control(rhs);
     }
     /// @brief Copies a slider control
@@ -415,7 +415,7 @@ class slider : public control<ControlSurfaceType> {
     /// @param locations_size The count of locations (only the first one is respected)
     /// @param locations The locations
     /// @return True, because it was handled
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* locations) override {
         const int16_t tr = travel();
         uint16_t lo = m_minimum, hi = m_maximum;
         if (hi < lo) { uint16_t t = lo; lo = hi; hi = t; }

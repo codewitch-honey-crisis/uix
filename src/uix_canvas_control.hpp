@@ -16,7 +16,7 @@ protected:
     /// @brief Called to paint the vector canvas
     /// @param destination The canvas to paint to
     /// @param clip The clipping rectangle
-    virtual void on_paint(gfx::canvas& destination, const srect16& clip) {
+    virtual void on_paint(gfx::canvas& /*destination*/, const srect16& /*clip*/) {
 
     }
     /// @brief Called to paint the control. This forwards to the vector canvas overload
@@ -32,16 +32,16 @@ protected:
     /// @brief Copies the control
     /// @param value The control to copy
     void do_copy_control(const canvas_control& value) {
-        base_type::on_copy_control(value);
+        base_type::do_copy_control(value);
         m_canvas.deinitialize();
-        m_canvas.dimensions(size16(value.width(),value.height()));
+        m_canvas.dimensions(size16(value.bounds().width(),value.bounds().height()));
     }
     /// @brief Moves the control
     /// @param value The control to move
     void do_move_control(canvas_control& value) {
-        base_type::on_move_control(value);
+        base_type::do_move_control(value);
         m_canvas.deinitialize();
-        m_canvas.dimensions(size16(value.width(),value.height()));
+        m_canvas.dimensions(size16(value.bounds().width(),value.bounds().height()));
         value.m_canvas.deinitialize();
     }
 public:

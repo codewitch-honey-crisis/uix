@@ -108,7 +108,7 @@ class vbutton : public canvas_control<ControlSurfaceType> {
         m_on_pressed_changed_callback_state = rhs.m_on_pressed_changed_callback_state;
         m_pressed = rhs.m_pressed;
     }
-    virtual void on_paint(gfx::canvas& destination, const srect16& clip) override {
+    virtual void on_paint(gfx::canvas& destination, const srect16& /*clip*/) override {
         const bool has_border = m_border_color != m_background_color && m_border_color.opacity() != 0;
         gfx::canvas_style st = destination.style();
         st.fill_rule = gfx::fill_rule::non_zero;
@@ -150,7 +150,7 @@ class vbutton : public canvas_control<ControlSurfaceType> {
     /// @param locations_size The count of locations
     /// @param locations The locations
     /// @return True if handled, otherwise false
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* /*locations*/) override {
         if (m_pressed == false) {
             m_pressed = true;
             on_pressed_changed(m_pressed);

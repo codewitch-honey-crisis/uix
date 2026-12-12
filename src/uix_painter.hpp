@@ -66,7 +66,7 @@ namespace uix {
         }
         /// @brief Copies a painter control
         /// @param rhs The control to copy
-        painter(const painter& rhs) {
+        painter(const painter& rhs) : base_type() {
             do_copy_control(rhs);
         }
         /// @brief Copies a painter control

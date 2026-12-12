@@ -222,7 +222,7 @@ protected:
             m_label_text_dirty = false;
         }
     }
-    virtual void on_paint(control_surface_type& destination, const gfx::srect16& clip) {
+    virtual void on_paint(control_surface_type& destination, const gfx::srect16& clip) override {
         if(m_background_color.opacity()!=0) {
             if(m_radiuses.width==0.f && m_radiuses.height==0.f) {
                 gfx::rect16 r = destination.bounds();
@@ -236,7 +236,7 @@ protected:
         }
         base_type::on_paint(destination,clip);
     }
-    virtual void on_paint(gfx::canvas& destination, const gfx::srect16& clip) override {
+    virtual void on_paint(gfx::canvas& destination, const gfx::srect16& /*clip*/) override {
         if(m_font_stream==nullptr) {
             return;
         }

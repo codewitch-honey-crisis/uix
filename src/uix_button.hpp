@@ -129,7 +129,7 @@ class button : public control<ControlSurfaceType> {
     /// @param locations_size The count of locations
     /// @param locations The locations
     /// @return True if handled, otherwise false
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* /*locations*/) override {
         if (m_pressed == false) {
             m_pressed = true;
             on_pressed_changed(m_pressed);
@@ -189,7 +189,7 @@ class button : public control<ControlSurfaceType> {
     }
     /// @brief Copies a button control
     /// @param rhs The control to copy
-    button(const button& rhs) {
+    button(const button& rhs) : base_type() {
         do_copy_control(rhs);
     }
     /// @brief Copies a button control

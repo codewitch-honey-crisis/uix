@@ -242,10 +242,10 @@ class control_surface_impl<BitmapType, true> : public control_surface_impl_base<
    public:
     control_surface_impl(BitmapType& bmp, const srect16& rect, spoint16 offset) : base_type(bmp, rect, offset) {
     }
-    virtual size16 span_dimensions() const {
+    virtual size16 span_dimensions() const override {
         return this->dimensions();
     }
-    virtual size_t pixel_width() const {
+    virtual size_t pixel_width() const override {
         return BitmapType::pixel_type::byte_alignment;
     }
     virtual const gfx::gfx_cspan cspan(point16 location) const override {
@@ -445,13 +445,13 @@ class control {
     /// @brief Override to handle drawing the control
     /// @param destination The control_surface<> to draw to
     /// @param clip The clipping rectangle
-    virtual void on_paint(control_surface_type& destination, const srect16& clip) {
+    virtual void on_paint(control_surface_type& /*destination*/, const srect16& /*clip*/) {
     }
     /// @brief Override to handle when the control is touched
     /// @param locations_size The count of touch locations
     /// @param locations The locations, translated to local control coordinates
     /// @return True if touch was handled, or false if it wasn't.
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* /*locations*/) {
         return false;
     }
     /// @brief Override to handle when the touched control has been released
@@ -466,7 +466,7 @@ class control {
     /// @brief Called once before the control is moved or resized. If false is returned, no resize occurs
     /// @param bounds The new bounds
     /// @returns true if the new size is valid, otherwise false to cancel resizing
-    virtual bool on_before_resize(const srect16& bounds) {
+    virtual bool on_before_resize(const srect16& /*bounds*/) {
         return true;
     }
     /// @brief Called once after the control is last rendered during update()

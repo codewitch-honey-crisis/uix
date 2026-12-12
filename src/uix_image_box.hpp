@@ -63,7 +63,7 @@ namespace uix {
         }
         /// @brief Copies an image_box
         /// @param rhs The image_box to copy
-        image_box(const image_box& rhs) {
+        image_box(const image_box& rhs) : base_type() {
             do_copy_control(rhs);
         }
         /// @brief Copies an image_box
@@ -123,7 +123,7 @@ namespace uix {
         /// @brief Called when the image_box is painted
         /// @param destination The destination to paint to
         /// @param clip The clipping rectangle
-        virtual void on_paint(control_surface_type& destination, const srect16& clip) override {
+        virtual void on_paint(control_surface_type& destination, const srect16& /*clip*/) override {
             // if(m_render_cache!=nullptr) {
             //     using bmp_t = gfx::bitmap<typename control_surface_type::pixel_type,typename control_surface_type::palette_type>;
             //     bmp_t bmp((size16)this->dimensions(),m_render_cache,this->palette());

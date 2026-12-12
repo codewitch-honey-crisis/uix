@@ -86,7 +86,7 @@ class battery : public control<ControlSurfaceType> {
         m_dirty = true;
         return *this;
     }
-    battery(const battery& rhs) {
+    battery(const battery& rhs) : base_type() {
         this->do_copy_control(rhs);
         m_dirty = true;
     }
@@ -198,7 +198,7 @@ class battery : public control<ControlSurfaceType> {
     virtual void on_after_resize() override {
         m_dirty = true;
     }
-    virtual void on_paint(control_surface_type& destination, const srect16& clip) override {
+    virtual void on_paint(control_surface_type& destination, const srect16& /*clip*/) override {
         // if can't draw for some reason, dirty will be true
         if (m_dirty) {
             return;

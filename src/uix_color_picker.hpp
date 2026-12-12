@@ -79,7 +79,7 @@ protected:
     /// @brief Copies the control
     /// @param value The control to copy
     void do_copy_control(const color_picker& value) {
-        base_type::on_copy_control(value);
+        base_type::do_copy_control(value);
         m_hue=value.m_hue;
         m_saturation=value.m_saturation;
         m_value=value.m_value;
@@ -92,7 +92,7 @@ protected:
     /// @brief Moves the control
     /// @param value The control to move
     void do_move_control(color_picker& value) {
-        base_type::on_move_control(value);
+        base_type::do_move_control(value);
         m_hue=value.m_hue;
         m_saturation=value.m_saturation;
         m_value=value.m_value;
@@ -189,7 +189,7 @@ protected:
     /// @param locations_size The count of points
     /// @param locations The touch points
     /// @return 
-    virtual bool on_touch(size_t locations_size, const gfx::spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const gfx::spoint16* locations) override {
         const int16_t width    = this->dimensions().width;
         const int16_t height   = this->dimensions().height;
         const int16_t bar_size = height / 10;

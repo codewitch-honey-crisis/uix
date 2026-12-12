@@ -195,9 +195,9 @@ class screen_ex final : public screen_base {
         m_on_flush_callback = rhs.m_on_flush_callback;
         rhs.m_on_flush_callback = nullptr;
         m_on_flush_callback_state = rhs.m_on_flush_callback_state;
-        m_dirty_rects = helpers::uix_move(m_dirty_rects);
-        m_prev_dirty = helpers::uix_move(m_prev_dirty);
-        m_controls = helpers::uix_move(m_controls);
+        m_dirty_rects = helpers::uix_move(rhs.m_dirty_rects);
+        m_prev_dirty = helpers::uix_move(rhs.m_prev_dirty);
+        m_controls = helpers::uix_move(rhs.m_controls);
         m_background_color = rhs.m_background_color;
         m_it_dirties = rhs.m_it_dirties;
         rhs.m_it_dirties = nullptr;
@@ -914,12 +914,12 @@ class screen_ex final : public screen_base {
           m_banding(false) {}
     /// @brief Moves a screen
     /// @param rhs The screen to move
-    screen_ex(screen_ex&& rhs) { do_move_control(rhs); }
+    screen_ex(screen_ex&& rhs) { do_move(rhs); }
     /// @brief Moves a screen
     /// @param rhs The screen to move
     /// @return this
     screen_ex& operator=(screen_ex&& rhs) {
-        do_move_control(rhs);
+        do_move(rhs);
         return *this;
     }
     /// @brief Indicates the dimensions of the screen
@@ -1149,7 +1149,7 @@ class screen_ex final : public screen_base {
         m_on_touch_callback = callback;
         m_on_touch_callback_state = state;
     }
-    virtual bool flush_pending() const {
+    virtual bool flush_pending() const override {
         return m_flush_pending || m_flushing;
     }
     /// @brief Updates the screen, processing touch input and updating and

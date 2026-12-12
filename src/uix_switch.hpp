@@ -136,7 +136,7 @@ class switch_control : public control<ControlSurfaceType> {
     }
     /// @brief Copies a switch control
     /// @param rhs The control to copy
-    switch_control(const switch_control& rhs) {
+    switch_control(const switch_control& rhs) : base_type() {
         do_copy_control(rhs);
     }
     /// @brief Copies a switch control
@@ -315,7 +315,7 @@ class switch_control : public control<ControlSurfaceType> {
     /// @param locations_size The count of locations (only the first one is respected)
     /// @param locations The locations
     /// @return True, because it was handled
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* locations) override {
         if (horizontal()) {
             value(locations->x > (int16_t)(this->dimensions().width / 2));
         } else {

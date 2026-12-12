@@ -833,7 +833,7 @@ namespace uix {
             this->do_move_control(rhs);
             return *this;
         }
-        qrcode(const qrcode& rhs) {
+        qrcode(const qrcode& rhs) : base_type() {
             this->do_copy_control(rhs);
         }
         qrcode& operator=(const qrcode& rhs) {
@@ -943,7 +943,7 @@ namespace uix {
                 recompute();
             }
         }
-        virtual void on_paint(control_surface_type& destination, const ::uix::srect16& clip) override {
+        virtual void on_paint(control_surface_type& destination, const ::uix::srect16& /*clip*/) override {
             if(m_dirty) {
                 // couldn't allocate or something
                 return;

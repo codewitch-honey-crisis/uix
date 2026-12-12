@@ -136,7 +136,7 @@ class vswitch : public canvas_control<ControlSurfaceType> {
     }
     /// @brief Copies a slider control
     /// @param rhs The control to copy
-    vswitch(const vswitch& rhs) {
+    vswitch(const vswitch& rhs) : base_type() {
         do_copy_control(rhs);
     }
     /// @brief Copies a slider control
@@ -316,7 +316,7 @@ class vswitch : public canvas_control<ControlSurfaceType> {
     /// @brief Called when the slider is painted
     /// @param destination The draw destination
     /// @param clip The clipping rectangle
-    virtual void on_paint(gfx::canvas& destination, const srect16& clip) override {
+    virtual void on_paint(gfx::canvas& destination, const srect16& /*clip*/) override {
         draw_backing(destination);
         
         if (m_orientation == uix_orientation::horizontal) {
@@ -333,7 +333,7 @@ class vswitch : public canvas_control<ControlSurfaceType> {
     /// @param locations_size The count of locations (only the first one is respected)
     /// @param locations The locations
     /// @return True, because it was handled
-    virtual bool on_touch(size_t locations_size, const spoint16* locations) override {
+    virtual bool on_touch(size_t /*locations_size*/, const spoint16* locations) override {
         float ext;
         float i;
         if (m_orientation == uix_orientation::horizontal) {
