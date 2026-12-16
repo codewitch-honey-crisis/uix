@@ -477,6 +477,15 @@ class control {
     bool visible() const {
         return m_visible;
     }
+    /// @brief Indicates whether the control paints every pixel of its bounds
+    /// (within the clip it's given) on every paint. The screen skips filling
+    /// its background under an opaque control. Override to return true only
+    /// if that's always so: any pixel an opaque control leaves alone shows
+    /// whatever was in the buffer before, which isn't the background.
+    /// @return True if the control is opaque, otherwise false (the default)
+    virtual bool opaque() const {
+        return false;
+    }
     /// @brief Sets a value determining if the control is shown
     /// @param value True if visible, otherwise false
     void visible(bool value) {

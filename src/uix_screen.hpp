@@ -569,10 +569,25 @@ class screen_ex final : public screen_base {
         m_sp = 0;
     }
 
+    // True when a visible control that paints all of its bounds (opaque())
+    // covers the whole of r, so the background under r would only be
+    // painted over.
+    bool opaque_covers(const srect16& r) {
+        for (typename controls_type::iterator ctl_it = m_controls.begin();
+             ctl_it != m_controls.end(); ++ctl_it) {
+            control_type* pctl = ctl_it->ctrl;
+            if (pctl->visible() && pctl->opaque() && pctl->bounds().contains(r)) {
+                return true;
+            }
+        }
+        return false;
+    }
     // identical to your existing per-band paint loop; shared by all strategies
     void render_subrect(const srect16& subrect, uint8_t* buf) {
         bitmap_type bmp((size16)subrect.dimensions(), buf, m_palette);
-        bmp.fill(bmp.bounds(), m_background_color);
+        if (!opaque_covers(subrect)) {
+            bmp.fill(bmp.bounds(), m_background_color);
+        }
         for (typename controls_type::iterator ctl_it = m_controls.begin();
              ctl_it != m_controls.end(); ++ctl_it) {
             control_type* pctl = ctl_it->ctrl;
@@ -758,7 +773,9 @@ class screen_ex final : public screen_base {
                 // Fill + paint the current dirty rects.
                 for (auto it_d = m_dirty_rects.cbegin();
                      it_d != m_dirty_rects.cend(); ++it_d) {
-                    bmp.fill(*it_d, m_background_color);
+                    if (!opaque_covers((srect16)*it_d)) {
+                        bmp.fill(*it_d, m_background_color);
+                    }
                     paint_direct_rect(bmp, (srect16)*it_d);
                 }
                 // Two-buffer only: also repaint last frame's dirty area, which is
@@ -766,7 +783,9 @@ class screen_ex final : public screen_base {
                 if (m_buffer2 != nullptr) {
                     for (auto it_d = m_prev_dirty.cbegin();
                          it_d != m_prev_dirty.cend(); ++it_d) {
-                        bmp.fill(*it_d, m_background_color);
+                        if (!opaque_covers((srect16)*it_d)) {
+                            bmp.fill(*it_d, m_background_color);
+                        }
                         paint_direct_rect(bmp, (srect16)*it_d);
                     }
                 }
