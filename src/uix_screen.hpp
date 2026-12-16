@@ -252,6 +252,15 @@ class screen_ex final : public screen_base {
         }
         return rect16(h_align_down(value.x1), v_align_down(value.y1), x2, y2);
     }
+    // Keeps the buffer being drawn into if it's still one of the two buffers,
+    // otherwise starts over on the first one (or the second, if that's all
+    // there is). Setting either buffer can't leave it dangling or null.
+    void fix_write_buffer() {
+        if (m_write_buffer == nullptr ||
+            (m_write_buffer != m_buffer1 && m_write_buffer != m_buffer2)) {
+            m_write_buffer = m_buffer1 != nullptr ? m_buffer1 : m_buffer2;
+        }
+    }
     bool switch_buffers() {
         if (m_buffer2 != nullptr) {
             if (m_buffer1 == m_write_buffer) {
@@ -976,9 +985,7 @@ class screen_ex final : public screen_base {
     /// @param buffer A pointer to the new buffer
     virtual void buffer1(uint8_t* buffer) override {
         m_buffer1 = buffer;
-        if (m_write_buffer == nullptr || m_write_buffer != m_buffer2) {
-            m_write_buffer = buffer;
-        }
+        fix_write_buffer();
     }
     /// @brief Gets the second buffer
     /// @return A pointer to the buffer
@@ -987,9 +994,7 @@ class screen_ex final : public screen_base {
     /// @param buffer A pointer to the new buffer
     virtual void buffer2(uint8_t* buffer) override {
         m_buffer2 = buffer;
-        if (m_write_buffer == nullptr || m_write_buffer != m_buffer1) {
-            m_write_buffer = buffer;
-        }
+        fix_write_buffer();
     }
     /// @brief The background color of the screen, in the screen's native pixel
     /// format.

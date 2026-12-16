@@ -31,6 +31,7 @@ private:
             return;
         }
         m_label_text.ttf_font = m_font_stream;
+        float text_scale = 1.f;
         if(m_font_size<=0.f) {
             const float target_width = (this->dimensions().width-m_border_width*2);
             float fsize = this->dimensions().height-(m_border_width*2) ;
@@ -49,11 +50,11 @@ private:
                 if(scale>0.f && ((int)((ro.x2-ro.x1+1.f)*scale))>=tw) {
                     scale-=0.01;
                 } else  {
-                    fsize*=scale;
-                    m_label_text_path.clear();
-                    m_label_text.font_size = fsize;
-                    m_label_text_path.text({0.f, 0.f}, m_label_text);
-                    m_label_text_bounds = m_label_text_path.bounds(false);
+                    // glyph outlines scale linearly with the font size, so
+                    // scale the path already built (through m_matrix, below)
+                    // instead of building it again at fsize*scale
+                    text_scale = scale;
+                    m_label_text_bounds = gfx::rectf(ro.x1*scale,ro.y1*scale,ro.x2*scale,ro.y2*scale);
                     break;
                 }
             }
@@ -116,7 +117,10 @@ private:
                 m_matrix.translate_inplace(w,h);
                 break;
         }
-        
+        if(text_scale!=1.f) {
+            // applied to the path first, ahead of the translations above
+            m_matrix.scale_inplace(text_scale,text_scale);
+        }
     }
 public:
     vlabel() : base_type() ,m_label_text_dirty(true) {

@@ -1,7 +1,7 @@
 #include <uix_display.hpp>
 
 namespace uix {
-        display::display() : m_active_screen(nullptr),m_on_flush_callback(nullptr),m_on_wait_flush_callback(nullptr),m_on_touch_callback(nullptr),m_update_mode(screen_update_mode::partial),m_update_strategy(uix::screen_update_strategy::balanced) {
+        display::display() : m_active_screen(nullptr),m_on_flush_callback(nullptr),m_on_flush_callback_state(nullptr),m_on_wait_flush_callback(nullptr),m_on_wait_flush_callback_state(nullptr),m_on_touch_callback(nullptr),m_on_touch_callback_state(nullptr),m_buffer_size(0),m_buffer1(nullptr),m_buffer2(nullptr),m_update_mode(screen_update_mode::partial),m_update_strategy(uix::screen_update_strategy::balanced) {
             
         }
         screen_update_mode display::update_mode() const {
