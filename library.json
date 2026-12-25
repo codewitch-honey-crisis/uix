@@ -1,74 +1,36 @@
 {
     "name": "htcw_uix",
-    "version": "1.21.10",
-    "description": "A UI/UX library for embedded and IoT devices, for use with htcw_gfx",
-    "keywords": ["tft", "UX","UI","GUI","user-experience","user-interface", "graphics", "spi", "parallel", "i2c", "drawing", "jpg", "ttf", "font"],
+    "version": "2.0.0",
+    "description": "A user interface library for embedded and IoT devices, drawn with htcw_gfx",
+    "keywords": ["tft", "lcd", "e-paper", "e-ink", "UX", "UI", "GUI", "user-interface", "touch", "graphics", "controls", "widgets"],
     "authors": {
-        "name":"honey the codewitch",
+        "name": "honey the codewitch",
         "homepage": "https://www.codeproject.com/Members/code-witch"
     },
     "license": "MIT",
     "frameworks": "*",
     "platforms": "*",
     "build": {
-        "unflags": "-std=gnu++11",
+        "unflags": ["-std=gnu++11", "-std=gnu++14"],
         "flags": "-std=gnu++17"
     },
     "repository": {
         "type": "git",
         "url": "https://github.com/codewitch-honey-crisis/uix.git"
     },
-    "examples": [
-        {
-            "name": "benchmark",
-            "base": "examples/benchmark",
-            "files": [
-                "platformio.ini",
-                "include/lcd_config.h",
-                "include/assets/architects_daughter.h",
-                "src/main.cpp"
-            ]
-        },
-        {
-            "name": "core2_color_picker",
-            "base": "examples/core2_color_picker",
-            "files": [
-                "platformio.ini",
-                "include/lcd_config.h",
-                "include/assets/architects_daughter.h",
-                "src/main.cpp"
-            ]
-        },
-        {
-            "name": "core2_audio_monitor",
-            "base": "examples/core2_audio_monitor",
-            "files": [
-                "platformio.ini",
-                "include/hamming_window.hpp",
-                "include/i2s_sampler.hpp",
-                "include/kiss_fft_log.h",
-                "include/kiss_fft.h",
-                "include/kiss_fftr.h",
-                "include/lcd_config.h",
-                "include/palette.hpp",
-                "include/processor.hpp",
-                "include/ui.hpp",
-                "src/_kiss_fft_guts.h",
-                "src/kiss_fft.c",
-                "src/kiss_fftr.c",
-                "src/main.cpp"
-            ]
-        }
-    ],
     "dependencies": {
-        "codewitch-honey-crisis/htcw_gfx": "~2.11.9"
+        "codewitch-honey-crisis/htcw_gfx": "^3.0.0"
     },
     "export": {
         "exclude":
         [
-            "build/*.*",
-            ".vscode/*.*",
-            "lib/*.*"
+            ".github",
+            ".vscode",
+            "lib",
+            "build",
+            "dist",
+            "tests",
+            "docs/samples"
         ]
     }
 }

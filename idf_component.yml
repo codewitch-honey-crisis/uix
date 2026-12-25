@@ -1,5 +1,10 @@
-version: "1.21.10"
-description: "A UI/UX library for embedded and IoT devices, for use with htcw_gfx"
+version: "2.0.0"
+description: "A user interface library for embedded and IoT devices, drawn with htcw_gfx"
+url: "https://github.com/codewitch-honey-crisis/uix"
 dependencies:
   idf: ">=5.0.0"
-  codewitch-honey-crisis/htcw_gfx: ">=2.11.9,<2.12.0"
+  codewitch-honey-crisis/htcw_gfx: "^3.0.0"
+files:
+  exclude:
+    - "tests/**/*"
+    - "docs/samples/**/*"

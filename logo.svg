@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="472" height="384" viewBox="0 0 472 384">
+  <title>uix</title>
+  <!-- the frame, which shows between the parts -->
+  <rect x="6" y="6" width="460" height="372" rx="54" fill="#8296ab"/>
+  <!-- the title bar and the client area -->
+  <path d="M26 84V60A34 34 0 0 1 60 26H412A34 34 0 0 1 446 60V84Z" fill="#b4c2d1"/>
+  <path d="M26 98H446V324A34 34 0 0 1 412 358H60A34 34 0 0 1 26 324Z" fill="#dfe7ef"/>
+  <!-- the buttons -->
+  <circle cx="412" cy="56" r="12" fill="#8296ab"/>
+  <circle cx="372" cy="56" r="12" fill="#8296ab"/>
+  <circle cx="332" cy="56" r="12" fill="#8296ab"/>
+  <!-- u, i and x, as round strokes, and the dot -->
+  <path d="M82 210V260A41 41 0 0 0 164 260V210M164 260V301M233 212V301M302 210L390 301M390 210L302 301" fill="none" stroke="#22384f" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="233" cy="146" r="30" fill="#22384f"/>
+</svg>

@@ -1,3 +1,9 @@
-.vscode/settings.json
+.vscode/
+.pio/
 .piopm
 build/
+build-*/
+dist/
+lib/
+managed_components/
+*.tar.gz

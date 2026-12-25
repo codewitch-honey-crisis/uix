@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_call:   # publish.yml runs these before it publishes a tag
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            options: ""
+          - name: no floating point
+            options: "-DCMAKE_CXX_FLAGS=-DGFX_NO_FLOATING_POINT"
+          - name: no paints or shadows
+            options: "-DCMAKE_CXX_FLAGS='-DUIX_NO_PAINTS -DUIX_NO_SHADOWS'"
+          - name: clang
+            options: "-DCMAKE_CXX_COMPILER=clang++"
+          - name: sanitizers
+            options: "-DCMAKE_CXX_FLAGS='-O1 -fsanitize=address,undefined -fno-sanitize-recover=all'"
+    name: desktop (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake -S tests -B tests/build -DCMAKE_BUILD_TYPE=Release ${{ matrix.options }}
+      - name: Build
+        run: cmake --build tests/build -j 4
+      - name: Test
+        run: ctest --test-dir tests/build --output-on-failure

@@ -1,8 +1,10 @@
-
 menu "htcw_uix configuration"
   config HTCW_UIX
     bool "Enable HTCW_UIX"
     depends on CPP
     select REQUIRES_FULL_LIBC
     default n
+    help
+      uix needs C++17 or better (CONFIG_STD_CPP17), and HTCW_GFX 3 enabled,
+      with what that needs (HTCW_ML, HTCW_IO and HTCW_BITS).
 endmenu
