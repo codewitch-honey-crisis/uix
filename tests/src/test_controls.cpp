@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "test_harness.hpp"
-#include "../../../espmon_bench/common/monoxbold_data.hpp"
+#include "../data/monoxbold_data.hpp"
 
 namespace {
 using namespace uix;
