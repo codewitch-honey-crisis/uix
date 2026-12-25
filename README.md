@@ -2,13 +2,15 @@
 
 <img src="logo.png" alt="uix" width="236">
 
-A user interface library for embedded and IoT devices, drawn with [gfx](https://github.com/codewitch-honey-crisis/gfx) 3.
+A user interface library for embedded and IoT devices, drawn with [gfx](https://codewitch-honey-crisis.github.io/gfx_web/) 3.
 
-**[Read the documentation](docs/index.md).**
+
+
+**[Visit the UIX web for documentation, repo and a designer](https://codewitch-honey-crisis.github.io/uix_web/).**
 
 ![The same controls in the dark theme and in the light one](docs/images/gallery.png)
 
-**This is uix 2, and it hasn't been released.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, mice, keyboards and joypads. Animation, other gestures, encoders and layouts are still to come. `../espmon` is Espmon's app on it, `../espmon_panels` has that on real panels, and what the rest will be is in [the plan](../uix%202.0%20plan.md).
+**This is uix 2, and is still in active development.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, mice, keyboards and joypads. Animation, other gestures, encoders and layouts are still to come.
 
 ```cpp
 using display_type = uix::display<gfx::rgb_pixel<16, gfx::endian::big>>;
