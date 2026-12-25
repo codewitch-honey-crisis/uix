@@ -9,8 +9,6 @@ UIX is a user interface library for embedded and IoT devices. It draws with [GFX
 
 ![The same controls in the dark theme and in the light one: buttons, a switch, sliders, a progress bar, a battery, a knob, a gauge, a list, a drop-down and a QR code](images/gallery.png)
 
-> UIX 2 hasn't been released, and names can still change. What isn't in yet: encoders, animation, gestures other than scrolling, and layouts.
-
 ![The words Hello from uix over a button that says OK, on a dark background](images/hello.png)
 
 ```cpp
