@@ -13,6 +13,8 @@ UIX takes none by itself. Controls, displays and inputs are objects of yours, an
 | `graph`, with a `cache_allocator()` | that | its width times its height, in the display's pixels |
 | `image_box`, with a `cache_allocator()` | that | its width times its height, in the cache's pixels |
 | `qr_code` | an allocator | 56 bytes for 14 characters, and 3917 at the most |
+| `text_box` | your array, or an allocator | the text, and up to half as much again |
+| `console` | an allocator | 5 to 10 bytes for each column of each row, [by its colors](control_reference.md#4.16), and of each line of `history()` |
 | the glyph and draw caches | their own allocators | see GFX's docs |
 | a theme that isn't `constexpr` | you | about 680 bytes on a 32-bit chip |
 

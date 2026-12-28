@@ -18,6 +18,9 @@ add_executable(uix_test
     src/test_suite.cpp
     src/test_keys.cpp
     src/test_look.cpp
+    src/test_text_box.cpp
+    src/test_keyboard.cpp
+    src/test_console.cpp
     src/test_rig.hpp
     src/sim_panel.hpp
     src/test_harness.hpp

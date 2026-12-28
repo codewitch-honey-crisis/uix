@@ -212,6 +212,8 @@ using text_justify = gfx::text_justify;
 using text_wrap = gfx::text_wrap;
 /// @brief Puts glyphs in their places.
 using text_layout = gfx::text_layout;
+/// @brief A line that a layout has broken text into.
+using text_line = gfx::text_line;
 /// @brief The layout that comes with gfx.
 using default_text_layout = gfx::default_text_layout;
 /// @brief Keeps a layout's work for the next time.

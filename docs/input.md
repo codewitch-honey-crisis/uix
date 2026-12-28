@@ -170,7 +170,7 @@ main_panel.on_event_callback([](const uix::event& e, uix::control_base&, void*) 
 
 A key that's held repeats, after half a second and then each 80 milliseconds. `repeat(delay, interval)` changes that, and `repeat(0, 0)` stops it, for a keyboard that does it itself.
 
-There's no text box yet. One of your own can use `event::character`, which is Unicode.
+A [text_box](control_reference.md#4.14) and a [console](control_reference.md#4.16) are for typing in, and there's a [keyboard](control_reference.md#4.15) for a display with nothing else to type with. A control of your own can use `event::character`, which is Unicode.
 
 <a name="6.7"></a>
 

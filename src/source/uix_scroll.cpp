@@ -34,6 +34,33 @@ ticker::~ticker() {
     if (m_display != nullptr) m_display->stop(*this);
 }
 
+namespace helpers {
+bool blinker::on_tick(uint32_t now) {
+    bool seen = m_wanted && m_control.display() != nullptr;
+    for (const control_base* c = &m_control; seen && c != nullptr; c = c->parent()) seen = c->visible();
+    const bool on = !seen || (now - m_from) / period % 2 == 0;
+    if (on != m_on) {
+        m_on = on;
+        m_on_change(m_control);
+    }
+    return seen;
+}
+void blinker::go() {
+    display_base* const d = m_wanted && !ticking() ? m_control.display() : nullptr;
+    if (d == nullptr) return;
+    m_from = d->now();
+    m_on = true;
+    d->start(*this);
+}
+void blinker::restart() {
+    const display_base* const d = m_control.display();
+    if (d != nullptr) m_from = d->now();
+    if (m_on) return;
+    m_on = true;
+    m_on_change(m_control);
+}
+}  // namespace helpers
+
 scroll_area::scroll_area()
     : m_x(0), m_y(0), m_vx(0), m_vy(0), m_from_x(0), m_from_y(0), m_goal_x(0), m_goal_y(0), m_grabbed(0, 0), m_finger(0, 0), m_time(0), m_moved(0), m_shown(0), m_dragging(false), m_seeking(false), m_bar(false),
       m_across(true), m_down(true), m_drag_across(false), m_drag_down(false) {}

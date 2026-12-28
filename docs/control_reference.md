@@ -445,6 +445,190 @@ A panel that scrolls when what's in it is bigger than it is. See [Scrolling](scr
 
 ![A panel of buttons: as it begins, scrolled halfway, and pulled past its end](images/scrolling.png)
 
+<a name="4.14"></a>
+
+## 4.14 text_box
+
+Text that the user can change, on one line or on several. It takes keys while it has [the focus](input.md#6.5), from a keyboard or from the one [on the display](#4.15), and a touch puts the caret where it is.
+
+```cpp
+static uix::text_box<surface_type> name_box, notes_box;
+name_box.font(face);
+name_box.hint("Your name");                           // it isn't copied
+name_box.bounds({10, 10, 199, 43});
+
+notes_box.font(face);
+notes_box.multiline(true);                            // enter makes a new line, and long ones wrap
+notes_box.bounds({10, 54, 199, 179});
+main_panel.controls({&name_box, &notes_box});
+```
+
+![A text box with a hint, one with text in it, one with a password, one with three lines and a caret, and one with some of its text selected](images/text_boxes.png)
+
+**It keeps the text itself**, unlike a label, and there are two ways for it to:
+
+```cpp
+static char ssid[33];                                 // 32 bytes, and the terminator
+name_box.buffer(ssid);                                // when it's full, nothing more can be typed
+
+notes_box.buffer(psram);                              // memory that grows as it's needed, from an allocator
+```
+
+Until it's told, it's the second, from GFX's default allocator (or the one that its constructor is given). It takes nothing until there's text. `text()` is the text, wherever it's kept.
+
+`value_changed` is for each change that the user makes. **Enter in a box of one line is yours:** UIX has no use for it, so it goes on to your handler:
+
+```cpp
+name_box.on_event_callback([](const uix::event& e, uix::control_base&, void*) {
+    if (e.type != uix::event_type::key_press || e.key != uix::key_code::enter) return false;
+    save_settings();
+    return true;
+});
+```
+
+- **`password('*')`** draws every character as that one. `text()` still has what was typed.
+- **`accepted("0123456789.-")`** is the only characters that can be typed, and **`max_length()`** the most.
+- **`read_only(true)`** lets it be scrolled, and not changed.
+- **`text_wrap()`** and **`text_justify()`** are as a label's. With no wrapping, long lines scroll across.
+- **`caret()`**, **`select()`** and **`insert()`** are for code to edit it with, for a paste button, say. Positions are in bytes, as `text()` is.
+- **`encoding()`** is UTF-8, or any other `text_encoder`.
+
+| key | |
+| --- | --- |
+| the arrows, home, end, page up and page down | They move the caret. With control, left and right go by words, and home and end to the ends of it all. With shift, they select. |
+| backspace, delete | They take out a character, or with control a word, or what's selected. |
+| control and A | It selects everything. |
+
+An arrow at the end that it's going to moves the focus on, so a joypad doesn't get stuck. All of the text is measured each time that it changes, so give one with a lot of it a `layout_cache()`.
+
+<a name="4.15"></a>
+
+## 4.15 keyboard
+
+A keyboard on the display, like a phone's. What's typed goes to whatever has the focus, and **touching it doesn't move the focus**.
+
+```cpp
+static uix::keyboard<surface_type> keys;
+keys.font(face);                                      // any font. It finds a size that goes with the keys
+keys.bounds({0, 120, 319, 239});
+main_panel.controls().push_back(keys);
+```
+
+![Two keyboards under text boxes: one in the dark theme with its letters and the E pressed, and one in the light theme with digits and symbols](images/keyboards.png)
+
+A key types when it's let go of, so a finger can slide to the right one. If another goes down first, the first one types then, so that quick typing comes out in order. Backspace types at once, and repeats while it's held. Shift is for one letter, and two quick taps are for all of them. The arrows and such are drawn by UIX, so the font only needs what's written on the keys.
+
+To show it only when there's something to type in, look for the focus. This one handler does for every text box on the panel:
+
+```cpp
+static uix::text_box<surface_type> name_box;
+static uix::keyboard<surface_type> keys;
+keys.visible(false);
+name_box.on_event_callback([](const uix::event& e, uix::control_base&, void*) {
+    if (e.type == uix::event_type::focus) keys.visible(true);
+    if (e.type == uix::event_type::blur) keys.visible(false);
+    return false;
+});
+```
+
+`target()` sends what's typed to one control, whatever has the focus. For a joypad or a few buttons, set that and make the keyboard `focusable(true)`. Then the arrows go from key to key, and enter presses one.
+
+**What's on it is up to its `layout()`**, as where text goes is up to GFX's `text_layout`. A `qwerty_layout` is what it has to begin with: the letters as they are in the US, and two pages of digits and symbols, with all of ASCII. It has a `gap` and `margins`. For another language, or a number pad, derive from `keyboard_layout` and place the keys:
+
+```cpp
+class number_pad : public uix::keyboard_layout {
+   public:
+    uix::uix_result layout(const uix::keyboard_state&, const uix::srect16& bounds, uix::keyboard_key_callback callback, void* state) const override {
+        const int w = bounds.width() / 3, h = bounds.height() / 4;
+        for (int i = 0; i < 12; ++i) {
+            const uix::srect16 at(uix::spoint16(int16_t(bounds.x1 + i % 3 * w), int16_t(bounds.y1 + i / 3 * h)), uix::ssize16(int16_t(w - 4), int16_t(h - 4)));
+            const uix::keyboard_key key = i == 11 ? uix::keyboard_key(at, uix::key_code::backspace, uix::keyboard_icon::backspace, true)
+                                                  : uix::keyboard_key(at, uint32_t("123456789.0"[i]));
+            const uix::uix_result r = callback(key, state);
+            if (r != uix::uix_result::success) return r;
+        }
+        return uix::uix_result::success;
+    }
+};
+```
+
+A key can also be shift, go to another page (`keyboard_action::page`), or hold control or alt for the next one (`keyboard_action::modifier`), for a [console](#4.16). The state that it's given says which page and whether shift's on.
+
+<a name="4.16"></a>
+
+## 4.16 console
+
+A terminal: rows and columns of text, with VT102 and ANSI escape codes for colors, moving the cursor and the rest.
+
+```cpp
+static uix::console<surface_type> term;
+term.font(face);                                      // a monospaced one
+term.font_size(14);
+term.bounds({0, 0, 319, 239});
+term.write("\x1b[1;32mReady\x1b[0m\r\n");
+```
+
+![A console with a prompt, a box with bars in it, text with attributes and two rows of colors, and one with a picture of a sunset made of blocks](images/consoles.png)
+
+**The same settings always give the same number of columns and rows:**
+
+| `grid()` | `font_size()` | |
+| --- | --- | --- |
+| 0, 0 | a size | As many as fit the control. This is how it begins, at 16. |
+| 80, 25 | 0 | 80 by 25, in the largest size that fits the control. |
+| 80, 25 | a size | 80 by 25 at that size. If that's bigger than the control, it scrolls both ways. |
+
+Lines wrap at the last column, however many there are. Either of the two in `grid()` can be 0 by itself.
+
+**How many colors it keeps** is a template argument, `uix::console<surface_type, 4>`:
+
+| `BitDepth` | bytes for each character | colors |
+| --- | --- | --- |
+| 4 | 5 | The palette's 16. Others are drawn as the nearest of them. |
+| 8 | 6 | The palette's 256, which are xterm's. 24-bit ones are the nearest of them. |
+| 16 | 8 | The palette's 256, and 24-bit ones in 16 bits, which is all that most panels show. |
+| 24 | 10 | The palette's 256, and 24-bit ones exactly. It's this if you don't say. |
+
+So 80 by 25 is 10000 bytes at 4 bits, and 20000 at 24, from the allocator that its constructor is given. `history(200)` keeps 200 lines that have gone off the top, to be scrolled back to, at as much again for each. If there isn't the memory, `write()` returns `out_of_memory`.
+
+`palette()` is one of GFX's writable palettes. Changing a color in it changes what's been written already:
+
+```cpp
+static uix::console<surface_type, 4> green(psram);
+green.color(7, gfx::rgb_pixel<24>(51, 255, 51));
+green.foreground_color(uix::uix_pixel(51, 255, 51, 255));       // text that isn't given a color
+```
+
+- **Lines, boxes, blocks and shades are drawn by UIX**, so they meet whatever the font is, and it needn't have them. `draws_boxes(false)` takes them from the font, for a PC's 8 by 16 one at its own size.
+- **An escape code can be cut anywhere**, with the rest in the next `write()`. Text is in `encoding()`.
+- **`newline_returns(true)`** is for text that ends its lines with only `"\n"`.
+- **There's no alternate screen.** What switches to one (`vi`, `less`) gets a clear screen, and leaves one.
+- Characters are one column wide each, italics are upright, and double size lines are drawn as plain ones.
+
+**For typing,** say where the bytes go. Then it can have the focus. It doesn't show what's typed, as that's for what's at the other end, unless it's `local_echo(true)`:
+
+```cpp
+static uix::console<surface_type> term;
+term.on_input_callback([](const uint8_t* data, size_t size, void*) {
+    send_to_serial(data, size);                       // the arrows and such are escape codes
+});
+```
+
+**For ANSI art,** have it behave as DOS did, in DOS's characters:
+
+```cpp
+static uix::console<surface_type> art;
+art.font(face);
+art.font_size(0);                                     // as big as fits
+art.grid(80, 25);                                     // as wide as the art is
+art.history(500);                                     // most of it's taller than a screen
+art.encoding(uix::text_encoding::cp437);
+art.dialect(uix::console_dialect::ansi_sys);
+art.cursor_visible(false);
+```
+
+The dialect wraps a full line at once, puts the cursor at the top left when the screen's cleared, and stops at byte 26, so that a SAUCE record isn't drawn. The encoder has the symbols for bytes under 32. `ice_colors(true)` is for art that uses blinking for bright backgrounds. After one file, `reset()` gets it ready for the next.
+
 [→ Themes](themes.md)
 
 [← Controls and panels](controls.md)

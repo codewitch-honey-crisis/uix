@@ -47,6 +47,9 @@ disp.root(main_panel);
 | `battery` | with a low level and charging, level or upright |
 | `list` | rows of text that scroll, as many as you like. `selectable()` keeps one marked |
 | `drop_down` | one of several things, from a list that opens over everything else |
+| `text_box` | text to edit, on one line or on several, in an array of yours or in memory that grows. It can hide a password |
+| `keyboard` | an onscreen one, in any font. Its layout is US English, or yours |
+| `console` | a terminal, with VT102 and ANSI codes, 16 colors to 24-bit, a history, and what ANSI art needs |
 | `scroll_panel` | other controls, that scroll by touch: across, down or both |
 | `panel` | other controls |
 | `painter` | whatever a callback paints. Or derive from `control` |

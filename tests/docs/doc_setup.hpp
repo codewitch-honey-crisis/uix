@@ -22,6 +22,7 @@ void save_settings();
 void connect();
 void report(int32_t average, int32_t last);
 void pinch(const uix::event& e);
+void send_to_serial(const uint8_t* data, size_t size);
 
 namespace given {
 using display_type = uix::display<gfx::rgb_pixel<16, gfx::endian::big>>;
@@ -50,6 +51,7 @@ extern uix::qr_code<surface_type> link;
 extern uix::barcode<surface_type> product;
 extern uix::list<surface_type> list1;
 extern uix::drop_down<surface_type> theme_choice;
+extern uix::text_box<surface_type> name_box, notes_box;
 extern const gfx::font& face;
 extern gfx::vector_image photo_image;
 extern gfx::allocator psram;

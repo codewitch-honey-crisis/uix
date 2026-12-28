@@ -18,4 +18,7 @@
 #include "uix_codes.hpp"
 #include "uix_scroll.hpp"
 #include "uix_list.hpp"
+#include "uix_text_box.hpp"
+#include "uix_keyboard.hpp"
+#include "uix_console.hpp"
 #endif

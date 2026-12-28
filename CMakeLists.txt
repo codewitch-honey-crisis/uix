@@ -11,9 +11,9 @@ if(NOT DEFINED IDF_TARGET)
             include(FetchContent)
             FetchContent_Declare(htcw_gfx
                 GIT_REPOSITORY https://github.com/codewitch-honey-crisis/gfx.git
-                GIT_TAG 3.0.0
+                GIT_TAG 3.1.0
                 GIT_SHALLOW ON
-                FIND_PACKAGE_ARGS 3.0.0
+                FIND_PACKAGE_ARGS 3.1.0
             )
             FetchContent_MakeAvailable(htcw_gfx)
         endif()
@@ -30,6 +30,9 @@ if(NOT DEFINED IDF_TARGET)
         src/source/uix_scroll.cpp
         src/source/uix_input.cpp
         src/source/uix_label.cpp
+        src/source/uix_text_box.cpp
+        src/source/uix_keyboard.cpp
+        src/source/uix_console.cpp
         # The headers, for the editor: VS Code's CMake Tools only tells IntelliSense
         # how to parse files that belong to a target. They aren't compiled.
         src/uix.h
@@ -52,6 +55,9 @@ if(NOT DEFINED IDF_TARGET)
         src/uix_list.hpp
         src/uix_input.hpp
         src/uix_label.hpp
+        src/uix_text_box.hpp
+        src/uix_keyboard.hpp
+        src/uix_console.hpp
     )
     target_compile_features(htcw_uix PUBLIC cxx_std_17)
     target_link_libraries(htcw_uix PUBLIC htcw_gfx)
@@ -70,6 +76,9 @@ else()
             "./src/source/uix_scroll.cpp"
             "./src/source/uix_input.cpp"
             "./src/source/uix_label.cpp"
+            "./src/source/uix_text_box.cpp"
+            "./src/source/uix_keyboard.cpp"
+            "./src/source/uix_console.cpp"
         INCLUDE_DIRS "./src"
         REQUIRES htcw_gfx esp_timer
     )

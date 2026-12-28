@@ -38,6 +38,34 @@ class ticker {
     bool ticking() const { return m_display != nullptr; }
 };
 
+namespace helpers {
+// What blinks: a caret, or a console's text. It goes from when its control's painted, for as long as it's wanted and the control
+// can be seen, so that nothing's ticking when there's nothing to blink
+class blinker final : public ticker {
+   public:
+    typedef void (*on_change_type)(control_base& control);
+
+   private:
+    control_base& m_control;
+    on_change_type m_on_change;
+    uint32_t m_from;
+    bool m_wanted, m_on;
+
+   protected:
+    bool on_tick(uint32_t now) override;
+
+   public:
+    static constexpr uint32_t period = 530;
+    blinker(control_base& control, on_change_type on_change) : m_control(control), m_on_change(on_change), m_from(0), m_wanted(false), m_on(true) {}
+    void want(bool value) { m_wanted = value; }
+    // call it when it's painted
+    void go();
+    // on again, from now
+    void restart();
+    bool on() const { return m_on; }
+};
+}  // namespace helpers
+
 /// @brief What scrolls: something bigger than the control that it's seen through. scroll_panel and list are.
 ///
 /// It follows the finger, goes on when it's let go of, slowing by a tenth every 33 milliseconds, and pulls past

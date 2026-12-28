@@ -16,6 +16,9 @@ zephyr_library_sources(
     ../src/source/uix_scroll.cpp
     ../src/source/uix_input.cpp
     ../src/source/uix_label.cpp
+    ../src/source/uix_text_box.cpp
+    ../src/source/uix_keyboard.cpp
+    ../src/source/uix_console.cpp
 )
 zephyr_library_link_libraries(HTCW_UIX)
 target_link_libraries(HTCW_UIX INTERFACE zephyr_interface)

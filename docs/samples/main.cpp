@@ -14,6 +14,7 @@
 #include <gfx.hpp>
 #include <uix.hpp>
 
+#include "../../tests/data/monoxbold_data.hpp"
 #include "png_out.hpp"
 
 using pixel_t = gfx::rgb_pixel<24>;
@@ -55,6 +56,15 @@ static const gfx::vector_font& regular() {
 static const gfx::vector_font& bold() {
     static face f(FONT_FILE("Poppins.ttc"), 1);
     return f.font;
+}
+// (the tests' font)
+static const gfx::vector_font& mono() {
+    static gfx::const_buffer_stream file(monoxbold_data, sizeof(monoxbold_data));
+    static gfx::ttf_font_decoder decoder(file);
+    static gfx::vector_font f(decoder);
+    static const bool ready = decoder.initialize() == uix_result::success;
+    check(ready ? uix_result::success : uix_result::invalid_format, "mono");
+    return f;
 }
 static gfx::font_glyph_cache glyphs;
 static gfx::draw_cache cache(gfx::default_allocator());
@@ -776,6 +786,120 @@ static void lists(canvas_t& dst) {
     s.run();
 }
 
+static void text_boxes(canvas_t& dst) {
+    screen s(dst, srect16(dst.bounds()));
+    kept k;
+    const auto add = [&](const srect16& at) -> text_box<surface_type>& {
+        text_box<surface_type>& t = k.add<text_box<surface_type>>(s.root, at);
+        t.font(regular());
+        return t;
+    };
+    add(box(16, 14, 190, 34)).hint("Your name");
+    DRAW(add(box(16, 60, 190, 34)).text("Ada Lovelace"));
+    text_box<surface_type>& secret = add(box(16, 106, 190, 34));
+    DRAW(secret.text("correct horse"));
+    secret.password('*');
+    text_box<surface_type>& notes = add(box(224, 14, 190, 126));
+    notes.multiline(true);
+    DRAW(notes.text("Milk, eggs, and something for the weekend.\nCall the dentist"));
+    text_box<surface_type>& chosen = add(box(432, 14, 192, 126));
+    chosen.multiline(true);
+    DRAW(chosen.text("Some of this is selected, and it goes from one line to another"));
+    chosen.select(13, 45);
+    k.caption(s.root, "a hint(), some text, and a password()", box(6, 146, 210, 22), text_justify::center, 11);
+    k.caption(s.root, "multiline()", box(224, 146, 190, 22), text_justify::center, 13);
+    k.caption(s.root, "a selection", box(432, 146, 192, 22), text_justify::center, 13);
+    (void)notes.focus();
+    s.run();
+}
+
+static void keyboards(canvas_t& dst) {
+    static const control_theme* const all[] = {&default_theme, &light_theme};
+    static const char* const texts[] = {"What it types goes h", "or to whatever has the focus"};
+    for (int i = 0; i < 2; ++i) {
+        screen s(dst, box(i * 324, 0, 316, 228));
+        s.root.theme(all[i]);
+        s.root.background(i == 0 ? night : day);
+        kept k;
+        text_box<surface_type>& t = k.add<text_box<surface_type>>(s.root, box(8, 8, 300, 34));
+        t.font(regular());
+        DRAW(t.text(texts[i]));
+        keyboard<surface_type>& keys = k.add<keyboard<surface_type>>(s.root, box(4, 48, 308, 176));
+        keys.font(regular());
+        keys.state(i == 0 ? keyboard_state{0, keyboard_shift::off, 0} : keyboard_state{1, keyboard_shift::off, 0});
+        (void)t.focus();
+        s.run();
+        // (on its way to an e)
+        if (i == 0) s.finger(4 + 78, 48 + 24);
+    }
+}
+
+static void consoles(canvas_t& dst) {
+    {
+        screen s(dst, box(0, 0, 316, 220));
+        console<surface_type> c;
+        c.font(mono());
+        c.font_size(14);
+        c.bounds(box(0, 0, 316, 220));
+        s.root.controls({&c});
+        c.on_input_callback([](const uint8_t*, size_t, void*) {});
+        DRAW(c.write("\x1b[1;32mhoney@esp32\x1b[0m:\x1b[1;34m~\x1b[0m$ sensors\r\n"
+                     "\x1b[36m\u2554\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2564\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2557\r\n"
+                     "\u2551\x1b[97m CPU    \x1b[36m\u2502\x1b[32m \u2588\u2588\u2588\u2588\u2588\u258C     \x1b[36m\u2551\r\n"
+                     "\u2551\x1b[97m Heap   \x1b[36m\u2502\x1b[33m \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258E  \x1b[36m\u2551\r\n"
+                     "\u2551\x1b[97m PSRAM  \x1b[36m\u2502\x1b[31m \u2588\u2588\u258A        \x1b[36m\u2551\r\n"
+                     "\u255A\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2567\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u255D\x1b[0m\r\n"
+                     "\x1b[1mbold\x1b[0m \x1b[4munder\x1b[0m \x1b[7mswapped\x1b[0m \x1b[9mstruck\x1b[0m\r\n"));
+        char text[64];
+        for (int kind = 0; kind < 2; ++kind) {
+            for (int i = 0; i < 38; ++i) {
+                const int a = i * 6, r = a < 114 ? 255 - a * 2 : 0, g = a < 114 ? a * 2 : 255 - (a - 114) * 2, b = a < 114 ? 60 : a;
+                // all of the colors, and then the 256 that there are
+                if (kind == 0) snprintf(text, sizeof(text), "\x1b[48;2;%d;%d;%dm ", r, g < 0 ? 0 : g, b);
+                else snprintf(text, sizeof(text), "\x1b[48;5;%dm ", 16 + i * 5);
+                DRAW(c.write(text));
+            }
+            DRAW(c.write("\x1b[0m\r\n"));
+        }
+        DRAW(c.write("\x1b[1;32mhoney@esp32\x1b[0m:\x1b[1;34m~\x1b[0m$ "));
+        (void)c.focus();
+        s.run();
+    }
+    {
+        // ANSI art, in DOS's characters, in the largest size that 40 columns fit at
+        screen s(dst, box(324, 0, 316, 220));
+        console<surface_type, 4> c;
+        c.font(mono());
+        c.font_size(0);
+        c.grid(40, 16);
+        c.bounds(box(0, 0, 316, 220));
+        c.encoding(text_encoding::cp437);
+        c.dialect(console_dialect::ansi_sys);
+        c.cursor_visible(false);
+        s.root.controls({&c});
+        // a sun going down over water
+        static const char shades[] = "\xb0\xb1\xb2\xdb";
+        for (int y = 0; y < 16; ++y)
+            for (int x = 0; x < 40; ++x) {
+                const double dx = (x - 19.5) / 2, dy = y - 7.5, d = sqrt(dx * dx + dy * dy);
+                char text[32];
+                if (y >= 10) {
+                    const double glint = fabs(dx + sin(y * 2.1) * 1.2) - (y - 9) * 0.55;
+                    if (glint < 0) snprintf(text, sizeof(text), "\x1b[0;1;33;44m%c", y % 2 ? '\xdf' : '\xdc');
+                    else snprintf(text, sizeof(text), "\x1b[0;%s;44m%c", (x + y * 3) % 7 < 2 ? "1;34" : "36", (x * 3 + y * 5) % 11 < 3 ? '\xf7' : ' ');
+                } else if (d < 4.6) {
+                    snprintf(text, sizeof(text), "\x1b[0;1;%s;43m%c", y < 6 ? "33" : "31", d < 3.4 ? shades[y < 6 ? 3 : 9 - y > 0 ? 9 - y : 0] : shades[1]);
+                } else {
+                    const int k = (y * 4 + (x * 7 + y * 3) % 4) / 10;
+                    snprintf(text, sizeof(text), "\x1b[0;%s%c", y < 3 ? "35;40m" : y < 7 ? "31;45m" : "33;41m", y < 3 ? shades[k % 3] : shades[(y + 1) % 4 == 3 ? 1 : (y + 1) % 4 % 3]);
+                }
+                DRAW(c.write(text));
+            }
+        DRAW(c.write("\x1b[2;3H\x1b[0;1;37;40m\xda\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xbf\x1b[3;3H\xb3  sunset  \xb3\x1b[4;3H\xc0\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xc4\xd9"));
+        s.run();
+    }
+}
+
 static void painters(canvas_t& dst) {
     // the painter in the reference, and what gfx can do in one
     screen s(dst, srect16(dst.bounds()));
@@ -1126,6 +1250,9 @@ static const picture pictures[] = {{"hello", 320, 240, hello},
                                    {"graphs", 640, 196, graphs},
                                    {"codes", 640, 194, codes},
                                    {"lists", 640, 230, lists},
+                                   {"text_boxes", 640, 174, text_boxes},
+                                   {"keyboards", 640, 228, keyboards},
+                                   {"consoles", 640, 220, consoles},
                                    {"painters", 344, 128, painters},
                                    {"themes", 640, 226, themes},
                                    {"own_themes", 640, 204, own_themes},
