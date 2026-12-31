@@ -51,6 +51,7 @@ It follows the finger, goes on when it's let go of, slowing by a tenth every 33 
 - **A slider or a knob keeps the finger**, if it's going the slider's way.
 - **In a panel inside another,** the inner one scrolls if it has somewhere to go, and otherwise the outer one does.
 - **Touching it while it's going** stops it, and does nothing else.
+- **A second finger** doesn't scroll it as well. If there's a [pinch](input.md#6.9) for it, that takes both.
 - **With keys,** page up, page down, home and end scroll it, and it follows [the focus](input.md#6.5).
 
 <a name="7.3"></a>

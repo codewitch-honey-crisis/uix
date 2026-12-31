@@ -7,6 +7,7 @@
 #include "uix_display.hpp"
 #include "uix_control.hpp"
 #include "uix_input.hpp"
+#include "uix_gesture.hpp"
 #include "uix_label.hpp"
 #include "uix_button.hpp"
 #include "uix_range.hpp"

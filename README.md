@@ -10,7 +10,7 @@ A user interface library for embedded and IoT devices, drawn with [gfx](https://
 
 ![The same controls in the dark theme and in the light one](docs/images/gallery.png)
 
-**This is uix 2, and is still in active development.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, mice, keyboards and joypads. Animation, other gestures, encoders and layouts are still to come.
+**This is uix 2, and is still in active development.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, gestures, mice, keyboards and joypads. Animation, encoders and layouts are still to come.
 
 ```cpp
 using display_type = uix::display<gfx::rgb_pixel<16, gfx::endian::big>>;
@@ -78,6 +78,8 @@ disp.add(touch);
 ```
 
 `key_input` and `joypad_input` are the same, for keyboards and joypads. The docs have [those, mice and the focus](docs/input.md#6.4).
+
+**Gestures** are taps, long presses, swipes and pinches, and [ones of your own](docs/input.md#6.10). A `gesture_recognizer` makes them out of a control's events, and they work along with scrolling.
 
 ## Getting it
 

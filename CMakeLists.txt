@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 if(NOT DEFINED IDF_TARGET)
-    project(htcw_uix VERSION 2.1.0)
+    project(htcw_uix VERSION 2.2.0)
 
     # gfx: one that the project has added already, or else the folder beside this one (as in
     # gfx3_test), or else the released one

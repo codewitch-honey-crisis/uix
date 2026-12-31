@@ -1,7 +1,7 @@
 ##### honey the codewitch
 # UIX 2
 
-UIX is a user interface library for embedded and IoT devices. It draws with [GFX 3](https://github.com/codewitch-honey-crisis/gfx3_test/blob/main/gfx/docs/index.md), and gives you labels, buttons, sliders, gauges, lists, graphs, text boxes, a terminal and more, with touch, keyboards, joypads, scrolling and themes.
+UIX is a user interface library for embedded and IoT devices. It draws with [GFX 3](https://github.com/codewitch-honey-crisis/gfx3_test/blob/main/gfx/docs/index.md), and gives you labels, buttons, sliders, gauges, lists, graphs, text boxes, a terminal and more, with touch, gestures, keyboards, joypads, scrolling and themes.
 
 **It's platform and hardware agnostic.** It doesn't know what a display is, or a touch panel. You give it a buffer, a function that sends pixels, and a function that says what's being touched. It runs with 1 small buffer over SPI, or with 3 whole frames on an RGB panel.
 
@@ -159,6 +159,8 @@ The pictures were drawn by UIX, by the program in [samples](samples/main.cpp).
     - 6.6 [Keyboards](input.md#6.6)
     - 6.7 [Joypads](input.md#6.7)
     - 6.8 [Other devices](input.md#6.8)
+    - 6.9 [Gestures](input.md#6.9)
+    - 6.10 [Writing a gesture](input.md#6.10)
 7. [Scrolling](scrolling.md)
     - 7.1 [scroll_panel](scrolling.md#7.1)
     - 7.2 [How it feels](scrolling.md#7.2)

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <gfx.hpp>
 #include <uix.hpp>
 
@@ -22,6 +23,10 @@ void save_settings();
 void connect();
 void report(int32_t average, int32_t last);
 void pinch(const uix::event& e);
+void show_menu(uix::spoint16 at);
+void next_picture();
+void previous_picture();
+void undo_last();
 void send_to_serial(const uint8_t* data, size_t size);
 
 namespace given {

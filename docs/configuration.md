@@ -21,7 +21,9 @@ build_flags = -std=gnu++17 -DUIX_DIRTY_RECTS=32 -DUIX_NO_SHADOWS
 | `UIX_DIRTY_RECTS` | 16 | How many areas a display keeps track of, 1 to 255. There are four lists of them, at 8 bytes an area. More of them draw less when a lot of small things change at once. |
 | `UIX_CONTACTS` | 10 | The most fingers that a `pointer_input` follows, 1 to 32. |
 | `UIX_INPUT_READS` | 16 | The most times that an input's read in one `update()`, when it says that it has more. |
-| `UIX_SCROLL_DISTANCE` | 10 | How far a finger moves, in pixels, before it's scrolling. |
+| `UIX_SCROLL_DISTANCE` | 10 | How far a finger moves, in pixels, before it's scrolling, or too far for a tap. |
+| `UIX_SWIPE_DISTANCE` | 40 | How far a finger moves, in pixels, to be a [swipe](input.md#6.9). |
+| `UIX_GESTURE_CONTACTS` | 5 | The most fingers that a gesture can have, 1 to `UIX_CONTACTS`. They're 20 bytes each on a 32-bit chip, in each `gesture_recognizer`. |
 | `UIX_MILLISECONDS()` | the platform's | The clock. See [section 2.9](display.md#2.9). |
 | `UIX_NO_PAINTS` | not defined | Styles and backgrounds can only be colors: no [gradients or textures](themes.md#5.4). It saves about 21 KB of flash on a Cortex-M4. |
 | `UIX_NO_SHADOWS` | not defined | No [shadows](themes.md#5.5). It saves about 11 KB. |

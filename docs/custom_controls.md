@@ -119,6 +119,8 @@ class toggle : public uix::control<surface_type> {
 };
 ```
 
+For taps, swipes and pinches, give the control a `gesture_recognizer`, and call its `process()` from `on_event()`: see [section 6.9](input.md#6.9).
+
 For a control with a number in a range, derive from `range_control`, which has the range, the steps and the events already.
 
 To use keys, call `focusable(true)` in the constructor, and look for `key_press` in `on_event()`. `e.activates()` is true for the ones that press things. **Return `false` for the keys that you don't use**, so that they can move the focus.

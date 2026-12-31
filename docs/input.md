@@ -86,6 +86,8 @@ Each finger is a *contact*. **It belongs to the control that it came down on unt
 if (e.pointer != nullptr && e.pointer->count(*e.target) == 2) pinch(e);
 ```
 
+For taps, swipes, pinches and the like, there are [gestures](#6.9), which do that for you.
+
 <a name="6.4"></a>
 
 ## 6.4 A mouse
@@ -210,6 +212,128 @@ steer(pad.axis(0));
 ## 6.8 Other devices
 
 Derive from `input` for something that UIX doesn't have. `on_update()` is called at the start of each `display::update()`, and it can raise events of its own. For something with keys, derive from `key_source`, which has the repeating and the focus. Encoders aren't in yet, but one that's read as left, right and enter works as a `key_input`.
+
+<a name="6.9"></a>
+
+## 6.9 Gestures
+
+A `gesture_recognizer` makes gestures out of a control's events. Add the ones that you want, and give it everything that the control's handler gets:
+
+```cpp
+static uix::gesture_recognizer gestures(picture);
+static uix::tap_gesture tap;
+static uix::swipe_gesture swipe;
+tap.on_gesture_callback([](const uix::tap_gesture& g, void*) {
+    if (g.taps() != 2) return false;                  // only a double tap
+    show_menu(g.location());
+    return true;                                      // it's been handled
+});
+swipe.on_gesture_callback([](const uix::swipe_gesture& g, void*) {
+    if (abs(g.movement().x) < abs(g.movement().y)) return false;
+    if (g.movement().x < 0) next_picture();
+    else previous_picture();
+    return true;
+});
+gestures.add(tap);
+gestures.add(swipe);
+picture.touchable(true);                              // (an image_box lets touches through, to begin with)
+picture.on_event_callback([](const uix::event& e, uix::control_base&, void*) { return gestures.process(e); });
+```
+
+In a control of your own, make them members, and call `process()` from [`on_event()`](custom_controls.md#8.4).
+
+| gesture | what it is | what it has |
+| --- | --- | --- |
+| `tap_gesture` | One finger that comes down and goes up in the same place. | `taps()`, which counts the ones that are soon after each other. `interval()` is how soon: 300 milliseconds |
+| `long_press_gesture` | One finger that's held still. If it's handled, there's no click after it. | `delay()`, which is 500 milliseconds, or what its constructor's given |
+| `swipe_gesture` | One finger that goes `UIX_SWIPE_DISTANCE` pixels (40) or more, and is lifted within half a second. | `movement()` |
+| `pinch_gesture` | Two fingers that move apart, together, or both the same way. | `scale()`, `movement()` and `phase()` |
+
+They all have the `location()`, in the *control's* coordinates, and the `time()`. A pinch's location is half way between the fingers.
+
+**A tap is sent at once**, and not after waiting to see if there's another. So before each double tap there's a tap, with a `taps()` of 1.
+
+**A pinch goes on for a while**, so it's sent many times. `phase()` is `began`, then `changed` each time that a finger moves, and then `ended`, or `canceled` if it was taken away. `scale()` is from when it began: 2 is twice as far apart. So keep what you had then, and work from that:
+
+```cpp
+static uix::gesture_recognizer gestures(title);
+static uix::pinch_gesture pinch;
+pinch.on_gesture_callback([](const uix::pinch_gesture& g, void*) {
+    static int32_t began;
+    if (g.phase() == uix::gesture_phase::began) began = title.actual_font_size().raw;
+    else if (g.phase() == uix::gesture_phase::changed) title.font_size(uix::fixed24_8::from_raw(began * g.scale().raw / 256));
+    return true;
+});
+gestures.add(pinch);
+title.touchable(true);
+title.on_event_callback([](const uix::event& e, uix::control_base&, void*) { return gestures.process(e); });
+```
+
+**They work along with scrolling.** One finger scrolls as it always does, and there's no tap or swipe from it then. When a second comes down, a pinch takes both, and nothing scrolls until they've been lifted.
+
+**On a panel,** the gestures are for all that's in it. So a tap on a button is a tap on the panel as well, unless the button's handler has returned `true` for the click.
+
+**The last that was added is asked first.** If it's handled something, the others don't get it. So to have a tap at the edge mean something else, add another `tap_gesture`, and return `false` from it for the ones that aren't at the edge.
+
+A gesture and its recognizer have to outlive their use, as [everything does](architecture.md#1.4). A gesture that's destroyed takes itself out.
+
+<a name="6.10"></a>
+
+## 6.10 Writing a gesture
+
+The four above have nothing that yours can't. Derive from `gesture_of`, with your class as its argument, and override what you need to hear of. This one is two fingers that come down, and go up again without having moved:
+
+```cpp
+class two_finger_tap : public uix::gesture_of<two_finger_tap> {
+    bool m_ready = false;
+
+   protected:
+    bool on_press(const uix::gesture_contact&) override {
+        m_ready = contacts() == 2;
+        return false;                                 // it may be somebody else's yet
+    }
+    bool on_move(const uix::gesture_contact& c, uint32_t) override {
+        if (c.moved) m_ready = false;
+        return false;
+    }
+    bool on_release(const uix::gesture_contact& c, uint32_t now) override {
+        if (!m_ready) return false;
+        m_ready = false;
+        at(c.location, now);                          // for location() and time()
+        return send();                                // calls the callback, and returns what it did
+    }
+    void on_reset() override { m_ready = false; }
+};
+
+void setup_undo(uix::gesture_recognizer& gestures) {
+    static two_finger_tap undo;
+    undo.on_gesture_callback([](const two_finger_tap&, void*) {
+        undo_last();
+        return true;
+    });
+    gestures.add(undo);
+}
+```
+
+The callback is given your class, so whatever else there is to know about the gesture can be a member of it, with a getter.
+
+| override | when it's called |
+| --- | --- |
+| `on_press(c)` | A finger came down. It's in `contacts()` already. |
+| `on_move(c, now)` | One moved. |
+| `on_release(c, now)` | One was lifted. It's in `contacts()` until after this. |
+| `on_cancel(c, now)` | One was taken away. If that's because something's begun to scroll by it, it's still in `contacts()`, and can be claimed. |
+| `on_click(location, now)` | The control was clicked. It's after the last `on_release()`. |
+| `on_time(now)` | Before each frame, while `wants_time()` returns `true`. |
+| `on_reset()` | What's happening is another gesture's. Forget what was half done. |
+
+They return `true` if it's been handled. **Then the gestures after this one get an `on_reset()` in place of it**, so anything that you keep between calls has to be put back there.
+
+- **`contacts()`** is how many fingers are down, and `contact(index)` is one of them, in the order that they came down. A `gesture_contact` has where it came down and where it is, in the *display's* coordinates, when it came down, and whether it's `moved`.
+- **`claim()`** takes the fingers, once you're sure. Nothing scrolls or clicks by them after that, and no other gesture hears of them, until they've all been lifted. A pinch does it as soon as there are two. So a control can have a pinch or the one above, but not both.
+- **`wants_time()`** is for gestures that wait. While it's `true`, [`display::state()`](display.md#2.4) is never `idle`, so only return it when there's something to wait for.
+
+Don't add or remove gestures in a gesture's callback.
 
 [→ Scrolling](scrolling.md)
 
