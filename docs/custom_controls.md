@@ -150,7 +150,7 @@ class sky_panel : public uix::panel<surface_type> {
         uix::control_base* const from = cover(context.clip);
         if (from == nullptr) {
             const uix::gradient_stop<uix::uix_pixel> stops[] = {{0, uix::uix_pixel(10, 20, 60, 255)}, {1, uix::uix_pixel(80, 120, 200, 255)}};
-            gfx::draw::filled_rectangle(destination, context.clip, uix::linear_gradient(uix::point16(0, 0), uix::point16(0, uint16_t(dimensions().height)), stops));
+            gfx::draw::filled_rectangle(destination, context.clip, uix::linear_gradient(uix::rect16(uix::point16(0, 0), uix::point16(0, uint16_t(dimensions().height))), stops));
         }
         paint_controls(destination, context, from);
     }

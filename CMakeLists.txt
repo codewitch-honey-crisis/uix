@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 if(NOT DEFINED IDF_TARGET)
-    project(htcw_uix VERSION 2.0.0)
+    project(htcw_uix VERSION 2.1.0)
 
     # gfx: one that the project has added already, or else the folder beside this one (as in
     # gfx3_test), or else the released one
@@ -11,9 +11,9 @@ if(NOT DEFINED IDF_TARGET)
             include(FetchContent)
             FetchContent_Declare(htcw_gfx
                 GIT_REPOSITORY https://github.com/codewitch-honey-crisis/gfx.git
-                GIT_TAG 3.1.0
+                GIT_TAG 3.2.0
                 GIT_SHALLOW ON
-                FIND_PACKAGE_ARGS 3.1.0
+                FIND_PACKAGE_ARGS 3.2.0
             )
             FetchContent_MakeAvailable(htcw_gfx)
         endif()

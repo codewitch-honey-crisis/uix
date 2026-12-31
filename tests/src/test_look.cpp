@@ -48,7 +48,7 @@ TEST(paints_in_styles) {
     (void)tile.fill(rect16(0, 0, 3, 3), px(0, 63, 0));
     (void)tile.fill(rect16(0, 0, 1, 1), px(31, 63, 31));
     static const texture_paint tiled(tile);
-    static const gfx::linear_gradient<uix_pixel> line(gfx::spoint16(0, 0), gfx::spoint16(20, 0), stops);
+    static const gfx::linear_gradient<uix_pixel> line(srect16(0, 0, 20, 0), stops);
     for (control_style* s : {&t.normal, &t.pressed, &t.focused, &t.hovered, &t.disabled}) {
         s->background = down;
         s->border = across;

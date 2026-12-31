@@ -137,7 +137,7 @@ using geometryr = gfx::geometryr;
 using geometry = gfx::geometry;
 
 // These are templates, so they're brought in whole: an alias for one couldn't work its arguments out from what
-// it's made from, as in linear_gradient(from, to, stops)
+// it's made from, as in linear_gradient(bounds, stops)
 /// @brief A color to paint with.
 using gfx::solid_paint;
 /// @brief One of a gradient's colors, and where it is.

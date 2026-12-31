@@ -190,7 +190,7 @@ class uix_paint final {
                     return gfx::radial_gradient<uix_pixel>(middle, fixed24_8::from_raw(int32_t(gfx::math::isqrt(uint64_t(int64_t(w) * w + int64_t(h) * h) * 16384u))), stops, m_count);
                 }
                 const spoint16 to(gradient_fit(m_fit) == gradient_fit::down ? bounds.x1 : bounds.x2, gradient_fit(m_fit) == gradient_fit::across ? bounds.y1 : bounds.y2);
-                return gfx::linear_gradient<uix_pixel>(bounds.point1(), to, stops, m_count);
+                return gfx::linear_gradient<uix_pixel>(srect16(bounds.point1(), to), stops, m_count);
             }
             default: return any_paint<uix_pixel>(m_color);
         }
