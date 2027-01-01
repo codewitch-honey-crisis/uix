@@ -278,6 +278,11 @@ class text_box : public control<SurfaceType>, public scroll_area {
         *out_height = font() == nullptr ? 0 : int32_t(m_text.lines()) * m_text.line_height() + m_margins.y1 + m_margins.y2;
     }
     void on_scroll() override { this->invalidate(); }
+    // (there's nothing to type with, so that's to go through the lines. On one line, a press is enter)
+    bool edited_by(edit_keys* out_keys) const override {
+        *out_keys = edit_keys{key_code::up, key_code::down};
+        return multiline();
+    }
     void on_resize() override {
         changed();
         if (this->focused()) show_caret();

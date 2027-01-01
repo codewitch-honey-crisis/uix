@@ -277,6 +277,65 @@ class spinner : public uix::control<surface_type>, public uix::ticker {
 - **It has to outlive its going.** One that's destroyed stops itself. `ticking()` says whether it's going, and `display::stop()` stops it.
 - **While one's going, `display::state()` is never `idle`**, so a loop that sleeps when it is won't.
 
+<a name="8.7"></a>
+
+## 8.7 For an encoder
+
+[An encoder](input.md#6.11) is keys, by the time that it gets to a control. Something that's only pressed needs nothing more than `e.activates()`. **Something with a value has to say which keys change it**, in `edited_by()`:
+
+```cpp
+class dimmer : public uix::range_control<surface_type> {
+   protected:
+    void on_paint(surface_type& destination, const uix::paint_context& context) override {
+        const uix::srect16 all(uix::spoint16(0, 0), dimensions());
+        const uix::uix_paint lit = uix::uix_pixel(255, 202, 40, uint8_t(position(value(), 255)));
+        uix::helpers::box(destination, all, style().background, style().border, style().border_width, 0, context.scratch(), context.clip);
+        gfx::draw::filled_ellipse(destination, all.inflate(-6, -6), lit.in(all), context.scratch(), context.clip);
+    }
+    bool on_event(const uix::event& e) override {
+        return e.type == uix::event_type::key_press && value_key(e, uix::key_code::left, uix::key_code::right);
+    }
+    bool edited_by(uix::edit_keys* out_keys) const override {
+        *out_keys = {uix::key_code::left, uix::key_code::right};      // back, and on
+        return true;
+    }
+
+   public:
+    dimmer() { focusable(true); }
+};
+```
+
+Then a press on it begins to edit it, and turning sends it those keys. `style()` is the pressed one while it is, so there's nothing to do for it to look different. `on_editing()` is called when it begins and ends.
+
+`edit_keys` has two more members. `press` is a key for a press to send while it's being edited, and with `stays` that doesn't end it, as long as the control has a use for the key. That's how a [spin_box](control_reference.md#4.18) goes through its digits.
+
+<a name="8.8"></a>
+
+## 8.8 Over everything else
+
+`display::show_over()` puts a control in front of all that there is, and makes it the size of the display. If its `modal()` is `true`, the focus doesn't leave it, and no handler under it hears of what's in it. This one's closed by a touch anywhere:
+
+```cpp
+class curtain : public uix::panel<surface_type> {
+   protected:
+    bool modal() const override { return true; }
+    bool on_event(const uix::event& e) override {
+        if (e.type == uix::event_type::click || (e.type == uix::event_type::key_press && e.key == uix::key_code::escape)) hide_over(*this);
+        return true;
+    }
+
+   public:
+    curtain() { background(uix::uix_pixel(0, 0, 0, 200)); }
+};
+
+void draw_curtain() {
+    static curtain over;
+    given::disp.show_over(over);
+}
+```
+
+What had the focus isn't told. `display::focused()` before you open it and `display::focus_again()` after give it back, and it's safe if the control has gone by then. For a question with buttons, there's [message_box](control_reference.md#4.20).
+
 [→ Memory](memory.md)
 
 [← Scrolling](scrolling.md)

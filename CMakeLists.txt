@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 if(NOT DEFINED IDF_TARGET)
-    project(htcw_uix VERSION 2.2.0)
+    project(htcw_uix VERSION 2.3.0)
 
     # gfx: one that the project has added already, or else the folder beside this one (as in
     # gfx3_test), or else the released one
@@ -58,6 +58,11 @@ if(NOT DEFINED IDF_TARGET)
         src/uix_text_box.hpp
         src/uix_keyboard.hpp
         src/uix_console.hpp
+        src/uix_check_box.hpp
+        src/uix_spin_box.hpp
+        src/uix_roller.hpp
+        src/uix_message_box.hpp
+        src/uix_tile_view.hpp
     )
     target_compile_features(htcw_uix PUBLIC cxx_std_17)
     target_link_libraries(htcw_uix PUBLIC htcw_gfx)

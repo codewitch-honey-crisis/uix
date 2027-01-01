@@ -18,16 +18,16 @@ A `control_style` is how a control looks in one state. A `control_theme` is one 
 | `radius` | the corners' radius in pixels: 0 for square, and 255 for as round as can be |
 | `shadow_color`, `shadow` | [its shadow](#5.5). There's none to begin with |
 | `foreground` | text and icons |
-| `accent` | what stands out: the filled part of a slider, a switch that's on, the row that's selected |
+| `accent` | what stands out: the filled part of a slider, a switch that's on, a box that's ticked, the row that's selected |
 | `track_radius` | the corners of what a handle goes along: all of a switch, and the line of a slider. It's 255 to begin with, whatever `radius` is |
-| `handle` | what's held: the end of a slider, the round part of a switch. [It has a style of its own](#5.6) |
+| `handle` | what's held: the end of a slider, the round part of a switch, the tick in a check box. [It has a style of its own](#5.6) |
 
 `background`, `border`, `foreground` and `accent` are [paints](#5.4), so each can be a color, a gradient or a texture.
 
 | in a theme | when it's used |
 | --- | --- |
 | `disabled` | It isn't `enabled()`, or something that it's in isn't. |
-| `pressed` | It's being pressed. |
+| `pressed` | It's being pressed, or [an encoder's editing it](input.md#6.11). |
 | `focused` | It has [the focus](input.md#6.5), and there are keys to use it with. |
 | `hovered` | A mouse is over it. |
 | `normal` | None of those. |

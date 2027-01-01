@@ -21,6 +21,10 @@ class control_collection;
 
 namespace helpers {
 inline uint8_t alpha_of(uix_pixel c) { return uint8_t(c.template channel<channel_name::A>()); }
+// the same paint, seen through: 255 is all of it. Only a color can be
+inline uix_paint faded(const uix_paint& paint, int alpha) {
+    return paint.solid() ? uix_paint(paint.color().template channel<channel_name::A>(uint8_t(alpha_of(paint.color()) * alpha / 255))) : paint;
+}
 }  // namespace helpers
 
 /// @brief What's happened to a control.
@@ -157,6 +161,18 @@ struct event final {
     bool activates() const { return key == key_code::enter || (key == key_code::character && character == ' '); }
 };
 
+/// @brief How a control is used with only a knob to turn and press: see control_base::editing(), and encoder_input.
+struct edit_keys final {
+    /// @brief The key that turning it back is.
+    key_code less = key_code::down;
+    /// @brief The key that turning it on is.
+    key_code more = key_code::up;
+    /// @brief The key that pressing it is, or none for it to do nothing but leave off editing.
+    key_code press = key_code::none;
+    /// @brief Whether editing goes on after a press, for as long as the control has a use for that key.
+    bool stays = false;
+};
+
 /// @brief What a control is whatever it's drawn on: where it is, and what it's in. Derive from
 /// control, which is made from it.
 ///
@@ -189,6 +205,7 @@ class control_base {
     bool m_focused : 1;
     bool m_focus_shown : 1;
     bool m_hovered : 1;
+    bool m_editing : 1;
 
     spoint16 origin() const;
     int reach() const;
@@ -196,7 +213,7 @@ class control_base {
 
    protected:
     /// @brief A control with no size, that's in nothing.
-    control_base() : m_parent(nullptr), m_next(nullptr), m_on_event(nullptr), m_on_event_state(nullptr), m_theme(nullptr), m_bounds(0, 0, -1, -1), m_visible(true), m_enabled(true), m_touchable(true), m_focusable(false), m_focused(false), m_focus_shown(false), m_hovered(false) {}
+    control_base() : m_parent(nullptr), m_next(nullptr), m_on_event(nullptr), m_on_event_state(nullptr), m_theme(nullptr), m_bounds(0, 0, -1, -1), m_visible(true), m_enabled(true), m_touchable(true), m_focusable(false), m_focused(false), m_focus_shown(false), m_hovered(false), m_editing(false) {}
     /// @brief Called when its size has changed, before it's drawn again.
     virtual void on_resize() {}
     /// @brief The controls in it, if it's a container.
@@ -223,6 +240,19 @@ class control_base {
         (void)across;
         return false;
     }
+    /// @brief Which keys change it, if it has a value that an encoder can change. The ones that are only pressed don't.
+    /// @param out_keys receives the keys
+    /// @return false if it hasn't one
+    virtual bool edited_by(edit_keys* out_keys) const {
+        (void)out_keys;
+        return false;
+    }
+    /// @brief Called when editing() has changed.
+    virtual void on_editing() {}
+    /// @brief Whether it keeps the keys and the focus to itself and what's in it, while it's shown over everything else: a
+    /// message_box does. See display_base::show_over().
+    /// @return true if it does
+    virtual bool modal() const { return false; }
     /// @brief Shows a control over everything on the display, by putting it in what fills the display.
     /// @param popup the control. It's moved to cover all of it
     /// @return false if this isn't on a display
@@ -294,7 +324,7 @@ class control_base {
     }
     /// @brief The part of its theme that it's drawn with now.
     /// @param pressed whether it's pressed
-    /// @return the style: disabled, if it or anything it's in is, or else pressed, focused, hovered or normal
+    /// @return the style: disabled, if it or anything it's in is, or else pressed (or being edited), focused, hovered or normal
     const control_style& style(bool pressed = false) const;
     /// @brief Whether it takes touches, rather than letting them through to what's behind it or what
     /// it's in. A label lets them through, to begin with, so that a panel with text in it is all one button.
@@ -315,6 +345,24 @@ class control_base {
     /// @brief Whether it has the focus.
     /// @return true if it does
     bool focused() const { return m_focused; }
+    /// @brief Whether it's being edited: an encoder's turns change its value, rather than moving the focus. It's drawn in the
+    /// theme's pressed style while it is.
+    /// @return true if it is
+    bool editing() const { return m_editing; }
+    /// @brief Begins to edit it, or leaves off. An encoder_input does this. It leaves off by itself when it loses the focus, and when
+    /// the display's touched.
+    /// @param value true to begin. It gets the focus
+    /// @return false if it hasn't a value to edit, or can't have the focus
+    bool editing(bool value);
+    /// @brief Whether it can be edited.
+    /// @param out_keys receives the keys that do it, or null
+    /// @return true if it can
+    bool editable(edit_keys* out_keys = nullptr) const {
+        edit_keys keys;
+        const bool can = edited_by(&keys);
+        if (can && out_keys != nullptr) *out_keys = keys;
+        return can;
+    }
     /// @brief Whether a mouse is over it, and not over something that's in it.
     /// @return true if it is
     bool hovered() const { return m_hovered; }

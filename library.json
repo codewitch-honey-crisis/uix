@@ -1,6 +1,6 @@
 {
     "name": "htcw_uix",
-    "version": "2.2.0",
+    "version": "2.3.0",
     "description": "A user interface library for embedded and IoT devices, drawn with htcw_gfx",
     "keywords": ["tft", "lcd", "e-paper", "e-ink", "UX", "UI", "GUI", "user-interface", "touch", "graphics", "controls", "widgets"],
     "authors": {

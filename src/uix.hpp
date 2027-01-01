@@ -22,4 +22,9 @@
 #include "uix_text_box.hpp"
 #include "uix_keyboard.hpp"
 #include "uix_console.hpp"
+#include "uix_check_box.hpp"
+#include "uix_spin_box.hpp"
+#include "uix_roller.hpp"
+#include "uix_message_box.hpp"
+#include "uix_tile_view.hpp"
 #endif

@@ -900,6 +900,112 @@ static void consoles(canvas_t& dst) {
     }
 }
 
+static void choices(canvas_t& dst) {
+    screen s(dst, srect16(dst.bounds()));
+    kept k;
+    static const char* const extras[] = {"Oat milk", "Extra shot", "To go"};
+    static const char* const sizes[] = {"Small", "Medium", "Large"};
+    static const char* const drinks[] = {"Espresso", "Macchiato", "Cortado", "Flat white", "Cappuccino", "Latte", "Mocha", "Tea"};
+    static radio_group group;
+    group.clear();
+    for (int i = 0; i < 3; ++i) {
+        check_box<surface_type>& c = k.add<check_box<surface_type>>(s.root, box(20, 14 + i * 40, 130, 32));
+        c.font(regular());
+        c.font_size(18);
+        c.text(extras[i]);
+        c.value(i != 1);
+        radio_button<surface_type>& b = k.add<radio_button<surface_type>>(s.root, box(170, 14 + i * 40, 120, 32));
+        b.font(regular());
+        b.font_size(18);
+        b.text(sizes[i]);
+        group.add(b);
+    }
+    group.selected(1);
+    spin_box<surface_type>& number = k.add<spin_box<surface_type>>(s.root, box(310, 14, 150, 40));
+    number.font(regular());
+    number.value(42);
+    spin_box<surface_type>& digits = k.add<spin_box<surface_type>>(s.root, box(310, 74, 150, 40));
+    digits.font(regular());
+    digits.range(0, 3000);
+    digits.decimals(1);
+    digits.value(215);
+    roller<surface_type>& wheel = k.add<roller<surface_type>>(s.root, box(486, 14, 134, 146));
+    wheel.font(regular());
+    wheel.items(drinks);
+    wheel.selected(3);
+    k.caption(s.root, "check_box", box(16, 166, 130, 22));
+    k.caption(s.root, "radio_button", box(166, 166, 120, 22));
+    k.caption(s.root, "with 1 of decimals(),", box(300, 120, 170, 20), text_justify::center, 13);
+    k.caption(s.root, "while a digit's chosen", box(300, 138, 170, 20), text_justify::center, 13);
+    k.caption(s.root, "spin_box", box(310, 166, 150, 22));
+    k.caption(s.root, "roller", box(486, 166, 134, 22));
+    s.run();
+    (void)digits.editing(true);
+    s.key(key_code::left);
+    s.run();
+}
+
+static void message_boxes(canvas_t& dst) {
+    static const char* const answers[] = {"Cancel", "Delete"};
+    for (int i = 0; i < 2; ++i) {
+        screen s(dst, box(10 + i * 315, 10, 305, 190));
+        kept k;
+        if (i == 1) s.root.background(day), s.root.theme(&light_theme);
+        sampler under(s.root);
+        message_box<surface_type> m;
+        m.font(regular());
+        m.title_font(bold());
+        m.font_size(16);
+        if (i == 0) {
+            m.title("Delete this recipe?");
+            m.text("There's no getting it back.");
+            m.buttons(answers);
+        } else {
+            m.text("The filter's due for a change. It can be had from wherever you bought the machine.");
+            m.buttons({"OK"});
+        }
+        s.run();
+        (void)m.open(s.disp);
+        s.run();
+        m.close();
+    }
+}
+
+static void pages(canvas_t& dst) {
+    static const char* const names[] = {"tab_view", "halfway through a swipe", "tile_view, the same way"};
+    for (int i = 0; i < 3; ++i) {
+        screen s(dst, box(10 + i * 210, 10, 200, 150));
+        kept k;
+        tab_view<surface_type> tabs;
+        tab_page<surface_type> lights("Lights"), heat("Heat"), more("More");
+        tile_view<surface_type> tiles;
+        tile<surface_type> left(0, 0), right(1, 0);
+        panel<surface_type>& one = i < 2 ? static_cast<panel<surface_type>&>(lights) : left;
+        panel<surface_type>& two = i < 2 ? static_cast<panel<surface_type>&>(heat) : right;
+        k.text(one, box(12, 12, 110, 28), "Ceiling", 18).text_justify(text_justify::center_left);
+        k.add<switch_control<surface_type>>(one, box(140, 12, 48, 26)).value(true);
+        k.add<slider<surface_type>>(one, box(12, 56, 176, 28)).value(70);
+        gauge<surface_type>& g = k.add<gauge<surface_type>>(two, box(54, 8, 92, 92));
+        g.value(40);
+        k.text(two, box(74, 32, 52, 40), "21\xC2\xB0", 26);
+        two.background(uix_pixel(26, 32, 44, 255));
+        tabs.font(regular());
+        if (i < 2) {
+            tabs.bounds(box(0, 0, 200, 150));
+            tabs.pages({&lights, &heat, &more});
+            s.root.controls().push_back(tabs);
+        } else {
+            tiles.bounds(box(0, 0, 200, 150));
+            tiles.tiles({&left, &right});
+            s.root.controls().push_back(tiles);
+        }
+        s.run();
+        if (i > 0)
+            for (int x = 190; x >= 80; x -= 10) s.finger(x, 140);
+        note(dst, names[i], box(5 + i * 210, 166, 210, 22), text_justify::center, 14);
+    }
+}
+
 static void painters(canvas_t& dst) {
     // the painter in the reference, and what gfx can do in one
     screen s(dst, srect16(dst.bounds()));
@@ -1081,6 +1187,36 @@ static void focus(canvas_t& dst) {
     }
 }
 
+static void encoders(canvas_t& dst) {
+    static const char* const names[] = {"turned: it has the focus", "pressed: it's being edited", "turned: its value changes"};
+    for (int i = 0; i < 3; ++i) {
+        screen s(dst, box(12 + i * 209, 12, 198, 130));
+        encoder_data given = {};
+        encoder_input wheel([](encoder_data& d, void* state) {
+            d = *(encoder_data*)state;
+            ((encoder_data*)state)->turned = 0;
+        }, &given);
+        s.disp.add(wheel);
+        kept k;
+        slider<surface_type>& level = k.add<slider<surface_type>>(s.root, box(12, 14, 174, 32));
+        level.value(30);
+        level.step(5);
+        k.press(s.root, box(12, 74, 80, 38), "Cancel");
+        k.press(s.root, box(106, 74, 80, 38), "OK");
+        given.turned = 1;
+        s.run();
+        if (i > 0) {
+            given.pressed = true;
+            s.run(48);
+            given.pressed = false;
+            s.run(48);
+        }
+        if (i > 1) given.turned = 8;
+        s.run();
+        note(dst, names[i], box(8 + i * 209, 146, 206, 22), text_justify::center, 14);
+    }
+}
+
 // ---- scrolling.md ----
 
 static void scrolling(canvas_t& dst) {
@@ -1253,6 +1389,9 @@ static const picture pictures[] = {{"hello", 320, 240, hello},
                                    {"text_boxes", 640, 174, text_boxes},
                                    {"keyboards", 640, 228, keyboards},
                                    {"consoles", 640, 220, consoles},
+                                   {"choices", 640, 196, choices},
+                                   {"message_boxes", 640, 210, message_boxes},
+                                   {"pages", 640, 196, pages},
                                    {"painters", 344, 128, painters},
                                    {"themes", 640, 226, themes},
                                    {"own_themes", 640, 204, own_themes},
@@ -1260,6 +1399,7 @@ static const picture pictures[] = {{"hello", 320, 240, hello},
                                    {"shadows", 640, 124, shadows},
                                    {"handles", 640, 132, handles},
                                    {"focus", 640, 174, focus},
+                                   {"encoders", 640, 174, encoders},
                                    {"scrolling", 640, 244, scrolling},
                                    {"custom", 640, 134, custom},
                                    {"covering", 640, 210, covering},

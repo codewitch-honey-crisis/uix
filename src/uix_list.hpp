@@ -103,6 +103,10 @@ class list : public control<SurfaceType>, public scroll_area {
     }
     void on_scroll() override { this->invalidate(); }
     void on_resize() override { content_changed(); }
+    bool edited_by(edit_keys* out_keys) const override {
+        *out_keys = edit_keys{key_code::up, key_code::down, key_code::enter};
+        return m_count != 0;
+    }
     bool on_event(const event& e) override {
         if (e.target != this) return false;
         switch (e.type) {
@@ -143,7 +147,7 @@ class list : public control<SurfaceType>, public scroll_area {
             if (y > clip.y2) break;
             const srect16 r(0, int16_t(y), int16_t(w - 1), int16_t(y + high - 1));
             // (with keys, there's no telling where they are without it)
-            const bool on = row == m_selected && (m_selectable || &s == &this->theme().focused);
+            const bool on = row == m_selected && (m_selectable || this->editing() || &s == &this->theme().focused);
             const control_style& look = row == m_pressed ? pressed : s;
             if (row == m_pressed || on) helpers::fill(destination, r.crop(clip), on ? look.accent : look.background, r, context.scratch());
             if (m_lines && !on) helpers::fill(destination, srect16(0, r.y2, int16_t(w - 1), r.y2), s.border.color());
@@ -289,6 +293,7 @@ class drop_down : public control<SurfaceType> {
     struct cover final : public panel<SurfaceType> {
         drop_down& owner;
         explicit cover(drop_down& o) : owner(o) {}
+        bool modal() const override { return true; }
         bool holds(bool) const override { return true; }
         bool on_event(const event& e) override {
             if (e.target == this) {

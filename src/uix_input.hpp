@@ -1,7 +1,7 @@
 #ifndef UIX_INPUT_HPP
 #define UIX_INPUT_HPP
 /// @file uix_input.hpp
-/// Input devices: touch panels, mice, keyboards and joypads.
+/// Input devices: touch panels, mice, keyboards, joypads and encoders.
 #include "uix_control.hpp"
 
 /// @def UIX_CONTACTS
@@ -228,7 +228,9 @@ class key_source : public input {
     /// @param character what it types, or 0
     /// @param modifiers the key_modifiers that are down
     /// @param down whether it went down, or came up
-    void send(key_code key, uint32_t character, uint8_t modifiers, bool down);
+    /// @param moves whether it can move the focus, if nothing has a use for it
+    /// @return true if something had a use for it, other than that
+    bool send(key_code key, uint32_t character, uint8_t modifiers, bool down, bool moves = true);
     /// @brief Repeats a key that's held, if it's time to. Call it from on_update(), before anything's sent.
     /// @param now the display's clock, in milliseconds
     void repeat_keys(uint32_t now);
@@ -421,6 +423,68 @@ class joypad_input final : public key_source {
     /// of that to be let go of, so that it doesn't flicker.
     /// @param value from 1 to 32767, or 0 for it not to be one
     void stick_threshold(int16_t value) { m_threshold = value; }
+};
+
+/// @brief What an encoder_input's callback fills in.
+struct encoder_data final {
+    /// @brief How many clicks it's been turned since the last time: more than 0 is clockwise, and less is back.
+    int16_t turned;
+    /// @brief Whether it's pressed, now.
+    bool pressed;
+};
+/// @brief A knob that turns without an end, and can be pressed: a rotary encoder, or two buttons and a third. All of an application can be
+/// used with only this.
+///
+///     static uix::encoder_input wheel([](uix::encoder_data& data, void*) {
+///         data.turned = clicks_since_last_time();
+///         data.pressed = button_is_down();
+///     });
+///     disp.add(wheel);
+///
+/// - Turning it moves the focus.
+/// - Pressing it presses what has the focus. If that has a value (a slider, say), it begins to edit it instead: then turning changes the
+///   value, and another press leaves off. See control_base::editing().
+/// - Holding it goes back. It leaves off editing, or else it's key_code::escape, which closes what's open.
+///
+/// What it does is keys as far as the controls are concerned. A control of your own says which of them change it in edited_by().
+class encoder_input final : public key_source {
+   public:
+    /// @brief Says how it's been turned, and whether it's pressed. It must not wait.
+    /// @param data what to fill in. Nothing's happened, to begin with
+    /// @param state what was given with the callback
+    typedef void (*on_read_callback_type)(encoder_data& data, void* state);
+
+   private:
+    on_read_callback_type m_on_read;
+    void* m_on_read_state;
+    const control_base* m_opened;  // what it began to edit when it was opened. It's only compared, and may have gone
+    uint32_t m_since;
+    uint16_t m_hold_delay;
+    bool m_down, m_held, m_entered;
+
+    void tap(key_code key, bool moves, bool* out_used);
+    void turn(bool more);
+    void press();
+    void back();
+
+   protected:
+    void on_update(uint32_t now) override;
+    void on_remove() override;
+
+   public:
+    /// @brief An encoder.
+    /// @param callback what says what it's done
+    /// @param state something for it, or null
+    explicit encoder_input(on_read_callback_type callback, void* state = nullptr) : m_on_read(callback), m_on_read_state(state), m_opened(nullptr), m_since(0), m_hold_delay(600), m_down(false), m_held(false), m_entered(false) {}
+    /// @brief How long it's held before that means to go back.
+    /// @return the time in milliseconds, or 0 if it doesn't
+    uint16_t hold_delay() const { return m_hold_delay; }
+    /// @brief Sets how long it's held before that means to go back: 600 milliseconds to begin with.
+    ///
+    /// As there's no telling a press from that until it's let go of, a press is sent then. With 0, holding it means nothing, and
+    /// a press is sent at once.
+    /// @param milliseconds the time, or 0
+    void hold_delay(uint16_t milliseconds) { m_hold_delay = milliseconds; }
 };
 }  // namespace uix
 #endif

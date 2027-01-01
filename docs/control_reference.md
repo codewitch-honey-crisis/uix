@@ -296,6 +296,19 @@ wave.invalidate();                                    // say so
 
 ![A green circle, and a sound wave made of round bars](images/painters.png)
 
+Something that's only a line or two isn't worth a control of its own either:
+
+```cpp
+static const uix::spoint16 corners[] = {{4, 40}, {60, 8}, {120, 40}, {176, 8}};
+static uix::painter<surface_type> zigzag;
+zigzag.on_paint_callback([](surface_type& destination, const uix::paint_context& context, void*) {
+    gfx::draw::polyline(destination, uix::const_spath16(corners), uix::uix_pixel(255, 167, 38, 255), 3, uix::line_cap::round, uix::line_join::round, 4, context.scratch(), context.clip);
+});
+zigzag.bounds({10, 10, 190, 58});
+```
+
+For a light that's on or off, there's [an led](custom_controls.md#8.1) to copy.
+
 <a name="4.9"></a>
 
 ## 4.9 graph
@@ -628,6 +641,176 @@ art.cursor_visible(false);
 ```
 
 The dialect wraps a full line at once, puts the cursor at the top left when the screen's cleared, and stops at byte 26, so that a SAUCE record isn't drawn. The encoder has the symbols for bytes under 32. `ice_colors(true)` is for art that uses blinking for bright backgrounds. After one file, `reset()` gets it ready for the next.
+
+<a name="4.17"></a>
+
+## 4.17 check_box and radio_button
+
+Something to tick, with text beside it. All of it can be touched, and not only the box.
+
+![Three check boxes, two of them ticked. Three radio buttons, with the second chosen. Two spin boxes, one of them with a digit chosen. And a roller with Flat white in the middle](images/choices.png)
+
+```cpp
+static uix::check_box<surface_type> milk;
+milk.font(face);
+milk.font_size(18);
+milk.text("Oat milk");                                // it isn't copied
+milk.value(true);
+milk.bounds({10, 10, 159, 41});
+```
+
+A tap changes it, and sends `value_changed`. `box_size()` is as big as goes with the font, unless you say.
+
+**A `radio_button` is one of several**, and a `radio_group` is what makes them so. Choosing one clears the others:
+
+```cpp
+static uix::radio_button<surface_type> small, medium, large;
+static uix::radio_group sizes;                        // it isn't a control, and the buttons can be in any panels
+sizes.buttons({&small, &medium, &large});
+sizes.selected(1);
+
+main_panel.on_event_callback([](const uix::event& e, uix::control_base&, void*) {
+    if (e.type != uix::event_type::value_changed) return false;
+    level.value(sizes.selected() * 50);               // 0, 1 or 2, or -1 for none
+    return true;
+});
+```
+
+Only the one that's been chosen sends a `value_changed`, so there's one for each choice. Moving the focus over them doesn't choose anything: enter does, or a press of an encoder.
+
+<a name="4.18"></a>
+
+## 4.18 spin_box
+
+A number to set exactly, with a button at each end for less and more. Holding one goes on, and after two seconds by ten times as much.
+
+```cpp
+static uix::spin_box<surface_type> target;
+target.font(face);
+target.range(50, 300);
+target.step(5);
+target.decimals(1);                                   // 5.0 to 30.0
+target.value(215);                                    // 21.5
+target.bounds({10, 60, 159, 99});
+```
+
+It has what [a slider](#4.3) has: `range()`, `step()` and `value()`. **They're whole numbers, whatever `decimals()` says.** That's only where the point's drawn.
+
+| with | |
+| --- | --- |
+| up, down | They change it by a step. |
+| left, right | They choose a digit, and then up and down change it by 10 steps, or 100. So a big number doesn't take long. |
+| page up, page down, home, end | as a slider |
+| [an encoder](input.md#6.11) | A press begins, with the last digit. Each press after that goes on to the next one, and the one after the first digit leaves off. |
+
+There's a picture of it [above](#4.17).
+
+<a name="4.19"></a>
+
+## 4.19 roller
+
+A wheel to choose from, for a time or a date, or anything with a few choices that are worth seeing together. What's in the middle is chosen.
+
+```cpp
+static uix::roller<surface_type> hour;
+hour.font(face);
+hour.items([](size_t index, void*) -> const char* {
+    static char text[4];
+    snprintf(text, sizeof(text), "%02u", unsigned(index));
+    return text;
+}, 24);
+hour.selected(7);
+hour.bounds({10, 10, 89, 129});                       // how many rows show is up to its height
+```
+
+The rows are given as [a list's](#4.11) are, in an array or by a callback, and only the ones that show are drawn or asked for. It turns under the finger, goes on after a flick, and always comes to rest on a row. A tap on a row goes to that one.
+
+**`value_changed` is sent once, when it's let go of** and where it'll stop is known, and not for each row on the way. There's no going round from the last to the first.
+
+There's a picture of it [above](#4.17).
+
+<a name="4.20"></a>
+
+## 4.20 message_box
+
+Something to say or to ask, over everything else, with up to three buttons. Nothing under it can be used until it's closed.
+
+![A message box that asks Delete this recipe? with Cancel and Delete, over a screen that's darker for it. And one in the light theme with three lines of text and an OK button](images/message_boxes.png)
+
+```cpp
+static uix::message_box<surface_type> ask;
+static const char* const answers[] = {"Cancel", "Delete"};
+ask.font(face);
+ask.title("Delete this recipe?");
+ask.text("There's no getting it back.");              // none of these are copied
+ask.buttons(answers);
+ask.on_event_callback([](const uix::event& e, uix::control_base&, void*) {
+    if (e.type != uix::event_type::value_changed) return false;
+    if (ask.answer() == 1) save_settings();
+    return true;
+});
+ok.on_event_callback([](const uix::event& e, uix::control_base& sender, void*) {
+    if (e.type != uix::event_type::click) return false;
+    ask.open(*sender.display());                      // or disp
+    return true;
+});
+```
+
+**`open()` doesn't wait.** It shows the box and returns, and the answer's an event: `value_changed`, to the box's own handler, once it's closed. `answer()` is which button it was. No panel hears of it, as the box isn't in one by then. So the handler can open it again, or another.
+
+- **Escape closes it too**, as a joypad's B does, or an encoder that's held. Then `answer()` is -1. `escapes(false)` is for one that has to have an answer.
+- **The first button has the focus**, so make that the one that does no harm. When it's closed, what had the focus before has it again.
+- **It finds its own size**, from its text and its font. Long lines are broken, and if there's too much for the display the text scrolls, by touch or with up and down. An encoder can't get to those, so keep it short. `box_width()` sets how wide it is.
+- `background()` is what's drawn over everything that's behind it, and `button_at(1).theme(&red)` has a button stand out.
+
+All of the display is drawn again when it opens and when it closes, and what's behind it is mixed with the background, so it isn't for something that comes and goes often.
+
+<a name="4.21"></a>
+
+## 4.21 tab_view and tile_view
+
+Pages to go between by swiping. They always come to rest on one, and going to another sends `value_changed`.
+
+![A tab view with Lights, Heat and More, the same one halfway through a swipe, and a tile view halfway through one](images/pages.png)
+
+**A `tab_view` has a tab for each**, at the top or the bottom:
+
+```cpp
+static uix::tab_view<surface_type> tabs;
+static uix::tab_page<surface_type> lights("Lights"), heat("Heat");
+tabs.font(face);                                      // the tabs'. What's in the pages has its own
+tabs.bounds({0, 0, 319, 239});
+tabs.pages({&lights, &heat});
+lights.controls({&volume, &wifi});                    // a page is a panel
+tabs.at_bottom(true);
+```
+
+`selected()` is the page that shows, from 0. The tabs share the width evenly, so there's room for a few with short names.
+
+**A `tile_view` has nothing but the pages**, and they're on a grid, so there can be one above another as well as beside it:
+
+```cpp
+static uix::tile_view<surface_type> home;
+static uix::tile<surface_type> clock(0, 0), weather(1, 0), alarms(0, 1);     // column, row
+home.bounds({0, 0, 319, 239});
+home.tiles({&clock, &weather, &alarms});
+home.current(weather);                                // goes there
+if (home.current() == &weather) weather.background(uix::uix_pixel(10, 40, 90, 255));
+```
+
+The grid can have gaps, and a swipe to one comes back. In either of them:
+
+- **The pages are the size of the view**, which sees to that. So give what's in them bounds from the page's top left.
+- **The view says which are `visible()`**: the ones that show, and no others. So hide what's in a page, and not the page.
+- **What's in a page has the finger first.** A slider keeps one that's going its way, and a `scroll_panel` that goes up and down in pages that go across just works.
+
+| with | tab_view | tile_view |
+| --- | --- | --- |
+| the arrows | Left and right go through the tabs, when they have the focus. | They go to the next tile that way, when the view has the focus. |
+| page up, page down | the page before, and the next, from anything in it | the same, in the order that the tiles were added in |
+| [an encoder](input.md#6.11) | A press on the tabs, and then it goes through them. | A press on the view, which has an outline when it has the focus. |
+
+If there's nothing but touch, or the tiles are for showing things and not for using, `home.focusable(false)` leaves the view out of it.
 
 [→ Themes](themes.md)
 

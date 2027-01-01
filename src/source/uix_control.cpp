@@ -13,13 +13,8 @@ spoint16 control_base::origin() const {
     return in == nullptr ? m_bounds.point1() : spoint16(int16_t(m_bounds.x1 - in->m_offset.x), int16_t(m_bounds.y1 - in->m_offset.y));
 }
 bool control_base::show_over(control_base& popup) {
-    control_base* top = this;
-    while (top->m_parent != nullptr) top = top->m_parent;
-    container_base* const all = top->container();
-    if (all == nullptr || all->m_display == nullptr) return false;
-    popup.bounds(srect16(all->m_offset, top->dimensions()));
-    all->link(*top, popup);
-    return popup.m_parent == top;
+    display_base* const d = display();
+    return d != nullptr && d->show_over(popup);
 }
 void control_base::hide_over(control_base& popup) {
     if (popup.m_parent != nullptr) popup.m_parent->container()->unlink(popup);
@@ -44,7 +39,7 @@ const control_style& control_base::style(bool pressed) const {
     const control_theme& t = theme();
     for (const control_base* c = this; c != nullptr; c = c->m_parent)
         if (!c->m_enabled) return t.disabled;
-    return pressed ? t.pressed : m_focus_shown ? t.focused : m_hovered ? t.hovered : t.normal;
+    return pressed || m_editing ? t.pressed : m_focus_shown ? t.focused : m_hovered ? t.hovered : t.normal;
 }
 void control_base::focusable(bool value) {
     m_focusable = value;
@@ -54,6 +49,21 @@ void control_base::focusable(bool value) {
 bool control_base::focus() {
     display_base* const d = display();
     return d != nullptr && d->focus(this);
+}
+bool control_base::editing(bool value) {
+    if (value && !editable()) return false;
+    if (value && !focus()) return false;
+    if (value == m_editing) return true;
+    if (value) {
+        display_base* const d = display();
+        // (a handler can move the focus as soon as it's had)
+        if (d == nullptr || !m_focused) return false;
+        d->show_focus(true);
+    }
+    m_editing = value;
+    invalidate();
+    on_editing();
+    return true;
 }
 // How far outside of its bounds it's drawn, in any of its states
 int control_base::reach() const {
@@ -102,7 +112,8 @@ bool control_base::raise(const event& e) {
         bool handled = c->on_event(e);
         if (c->m_on_event != nullptr && c->m_on_event(e, *c, c->m_on_event_state)) handled = true;
         if (handled) return true;
-        c = outer;
+        // (what's under one that's over everything doesn't hear of what's in it)
+        c = c->modal() ? nullptr : outer;
     }
     return false;
 }

@@ -27,6 +27,12 @@ int64_t pulled(int64_t at, int64_t most) { return at < 0 ? at / 3 : at > most ? 
 int64_t unpulled(int64_t at, int64_t most) { return at < 0 ? at * 3 : at > most ? most + (at - most) * 3 : at; }
 // how far past an end
 int64_t past(int64_t at, int64_t most) { return at < 0 ? at : at > most ? at - most : 0; }
+// the nearest multiple, or the end if that's nearer
+int32_t snapped(int32_t at, int32_t apart, int32_t most) {
+    if (apart <= 0) return at;
+    const int64_t near = (int64_t(at) + apart / 2) / apart * apart, off = near < at ? at - near : near - at;
+    return near > most || most - at < off ? most : int32_t(near);
+}
 bool under_half(int64_t v) { return v < 128 && v > -128; }
 }  // namespace
 
@@ -62,7 +68,7 @@ void blinker::restart() {
 }  // namespace helpers
 
 scroll_area::scroll_area()
-    : m_x(0), m_y(0), m_vx(0), m_vy(0), m_from_x(0), m_from_y(0), m_goal_x(0), m_goal_y(0), m_grabbed(0, 0), m_finger(0, 0), m_time(0), m_moved(0), m_shown(0), m_dragging(false), m_seeking(false), m_bar(false),
+    : m_x(0), m_y(0), m_vx(0), m_vy(0), m_from_x(0), m_from_y(0), m_goal_x(0), m_goal_y(0), m_grabbed(0, 0), m_finger(0, 0), m_time(0), m_moved(0), m_shown(0), m_snap_x(0), m_snap_y(0), m_dragging(false), m_seeking(false), m_bar(false), m_flung_x(false), m_flung_y(false),
       m_across(true), m_down(true), m_drag_across(false), m_drag_down(false) {}
 ssize32 scroll_area::scroll_dimensions() {
     int32_t w, h;
@@ -122,7 +128,26 @@ void scroll_area::let_go(uint32_t now, uint32_t seen) {
     m_dragging = false;
     // It had stopped. (By when the finger was last seen: on a slow display it's a while before it's seen to be gone)
     if (seen - m_moved > 80) m_vx = m_vy = 0;
-    begin(now);
+    // where it would stop: its speed times 1 / .0032
+    const ssize32 most = scroll_dimensions();
+    const auto rest = [](int64_t at, int32_t v, int32_t end) {
+        const int64_t to = (at + int64_t(v) * 625 / 512 + 128) >> 8;
+        return to < 0 ? 0 : to > end ? end : int32_t(to);
+    };
+    int32_t x = rest(m_x, m_vx, most.width), y = rest(m_y, m_vy, most.height);
+    if (!settle(&x, &y)) return begin(now);
+    scroll_to(x, y);
+    const ssize16 d = scrolled_control().dimensions();
+    m_flung_x = (m_goal_x > m_x ? m_goal_x - m_x : m_x - m_goal_x) > int64_t(d.width) * 256;
+    m_flung_y = (m_goal_y > m_y ? m_goal_y - m_y : m_y - m_goal_y) > int64_t(d.height) * 256;
+    on_settle();
+}
+bool scroll_area::settle(int32_t* x, int32_t* y) {
+    if (m_snap_x == 0 && m_snap_y == 0) return false;
+    const ssize32 most = scroll_dimensions();
+    *x = snapped(*x, m_snap_x, most.width);
+    *y = snapped(*y, m_snap_y, most.height);
+    return true;
 }
 bool scroll_area::on_tick(uint32_t now) {
     const uint32_t t = now - m_time > 250 ? 250u : now - m_time;
@@ -136,11 +161,14 @@ bool scroll_area::on_tick(uint32_t now) {
         if (m_drag_down) m_y = pulled(m_from_y + (int64_t(m_grabbed.y) - m_finger.y) * 256, my);
         m_shown = now;
     } else if (m_seeking) {
-        const int32_t left = left_after(k_seek, t);
         if (m_goal_x > mx) m_goal_x = mx;
         if (m_goal_y > my) m_goal_y = my;
-        m_x = m_goal_x - scaled(m_goal_x - m_x, left);
-        m_y = m_goal_y - scaled(m_goal_y - m_y, left);
+        const auto seek = [&](int64_t& at, int64_t goal, bool flung) {
+            const int64_t off = goal - at;
+            at = goal - scaled(off, left_after(flung && (off > 24 * 256 || off < -24 * 256) ? k_slow : k_seek, t));
+        };
+        seek(m_x, m_goal_x, m_flung_x);
+        seek(m_y, m_goal_y, m_flung_y);
         if (under_half(m_goal_x - m_x) && under_half(m_goal_y - m_y)) {
             m_x = m_goal_x;
             m_y = m_goal_y;
@@ -197,6 +225,7 @@ void scroll_area::scroll_to(int32_t x, int32_t y, bool smooth) {
     m_goal_x = x < 0 ? 0 : int64_t(x) * 256 > mx ? mx : int64_t(x) * 256;
     m_goal_y = y < 0 ? 0 : int64_t(y) * 256 > my ? my : int64_t(y) * 256;
     m_vx = m_vy = 0;
+    m_flung_x = m_flung_y = false;
     display_base* const d = scrolled_control().display();
     if (smooth && d != nullptr) {
         m_seeking = true;
@@ -215,12 +244,21 @@ void scroll_area::scroll_to(const srect16& area, bool smooth) {
     const int32_t x = m_seeking ? int32_t(m_goal_x >> 8) : scroll_x(), y = m_seeking ? int32_t(m_goal_y >> 8) : scroll_y();
     // the start of it, if there isn't room for all of it
     const auto to = [](int32_t at, int32_t room, int32_t from, int32_t end) { return from < at || end - from + 1 > room ? from : end - room + 1 > at ? end - room + 1 : at; };
-    const int32_t tx = to(x, d.width, area.x1, area.x2), ty = to(y, d.height, area.y1, area.y2);
+    int32_t tx = to(x, d.width, area.x1, area.x2), ty = to(y, d.height, area.y1, area.y2);
+    // (to the place before it that it can rest at. If it's further on than that shows, it's the next)
+    const auto onto = [](int32_t at, int32_t was, int32_t apart, int32_t room, int32_t end) {
+        if (apart <= 0 || at == was || at < 0) return at;
+        const int32_t before = at / apart * apart;
+        return end - before < room ? before : before + apart;
+    };
+    tx = onto(tx, x, m_snap_x, d.width, area.x2 - area.x1 + 1 > d.width ? area.x1 : area.x2);
+    ty = onto(ty, y, m_snap_y, d.height, area.y2 - area.y1 + 1 > d.height ? area.y1 : area.y2);
     if (tx != x || ty != y) scroll_to(tx, ty, smooth);
 }
 bool scroll_area::scroll_key(const event& e) {
     const ssize32 most = scroll_dimensions();
-    const int32_t at = m_seeking ? int32_t(m_goal_y >> 8) : scroll_y(), page = scrolled_control().dimensions().height * 7 / 8;
+    const int32_t at = m_seeking ? int32_t(m_goal_y >> 8) : scroll_y(), high = scrolled_control().dimensions().height;
+    const int32_t page = m_snap_y <= 0 ? high * 7 / 8 : high < m_snap_y ? m_snap_y : high / m_snap_y * m_snap_y;
     int32_t to = at;
     switch (e.key) {
         case key_code::page_up: to = at - page; break;

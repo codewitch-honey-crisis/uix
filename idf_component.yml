@@ -1,4 +1,4 @@
-version: "2.2.0"
+version: "2.3.0"
 description: "A user interface library for embedded and IoT devices, drawn with htcw_gfx"
 url: "https://github.com/codewitch-honey-crisis/uix"
 dependencies:

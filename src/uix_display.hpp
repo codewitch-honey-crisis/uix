@@ -51,6 +51,7 @@ struct flush_info final {
 class display_base {
     friend class container_base;
     friend class control_base;
+    friend class encoder_input;
     friend class key_source;
     friend class pointer_input;
 
@@ -86,7 +87,8 @@ class display_base {
 
     void show_focus(bool value);
     bool focus(control_base* value, bool reveal);
-    void key(event& e);
+    bool key(event& e, bool moves = true);
+    control_base* scope() const;
     void forget(control_base& target);
     void read_inputs();
     void tick();
@@ -280,6 +282,16 @@ class display_base {
     /// @param down 1 for down, -1 for up, or 0
     /// @return false if there's nothing that way
     bool focus_toward(int across, int down);
+    /// @brief Gives the focus back to what had it before, if that's still there to have it. It's safe to call for a control that's been
+    /// destroyed since, as it's only looked for.
+    /// @param value what had the focus
+    /// @return false if it isn't there, or can't have it
+    bool focus_again(const control_base* value);
+    /// @brief Shows a control over everything that's on the display, by putting it in the root panel, in front of the rest. For one that's
+    /// control_base::modal(), the focus doesn't leave it while it's shown. Take it out of the root panel to close it.
+    /// @param popup the control. It's moved to cover all of the display
+    /// @return false if there's no root panel
+    bool show_over(control_base& popup);
     /// @brief What a touch would go to.
     /// @param location a point on the display
     /// @return the control, or null

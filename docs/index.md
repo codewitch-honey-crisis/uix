@@ -1,7 +1,7 @@
 ##### honey the codewitch
 # UIX 2
 
-UIX is a user interface library for embedded and IoT devices. It draws with [GFX 3](https://github.com/codewitch-honey-crisis/gfx3_test/blob/main/gfx/docs/index.md), and gives you labels, buttons, sliders, gauges, lists, graphs, text boxes, a terminal and more, with touch, gestures, keyboards, joypads, scrolling and themes.
+UIX is a user interface library for embedded and IoT devices. It draws with [GFX 3](https://github.com/codewitch-honey-crisis/gfx3_test/blob/main/gfx/docs/index.md), and gives you labels, buttons, sliders, gauges, lists, graphs, text boxes, a terminal and more, with touch, gestures, keyboards, joypads, encoders, scrolling and themes.
 
 **It's platform and hardware agnostic.** It doesn't know what a display is, or a touch panel. You give it a buffer, a function that sends pixels, and a function that says what's being touched. It runs with 1 small buffer over SPI, or with 3 whole frames on an RGB panel.
 
@@ -143,6 +143,11 @@ The pictures were drawn by UIX, by the program in [samples](samples/main.cpp).
     - 4.14 [text_box](control_reference.md#4.14)
     - 4.15 [keyboard](control_reference.md#4.15)
     - 4.16 [console](control_reference.md#4.16)
+    - 4.17 [check_box and radio_button](control_reference.md#4.17)
+    - 4.18 [spin_box](control_reference.md#4.18)
+    - 4.19 [roller](control_reference.md#4.19)
+    - 4.20 [message_box](control_reference.md#4.20)
+    - 4.21 [tab_view and tile_view](control_reference.md#4.21)
 5. [Themes](themes.md)
     - 5.1 [Styles and themes](themes.md#5.1)
     - 5.2 [Which theme a control has](themes.md#5.2)
@@ -161,11 +166,13 @@ The pictures were drawn by UIX, by the program in [samples](samples/main.cpp).
     - 6.8 [Other devices](input.md#6.8)
     - 6.9 [Gestures](input.md#6.9)
     - 6.10 [Writing a gesture](input.md#6.10)
+    - 6.11 [Encoders](input.md#6.11)
 7. [Scrolling](scrolling.md)
     - 7.1 [scroll_panel](scrolling.md#7.1)
     - 7.2 [How it feels](scrolling.md#7.2)
     - 7.3 [From code](scrolling.md#7.3)
     - 7.4 [What it costs](scrolling.md#7.4)
+    - 7.5 [Coming to rest in places](scrolling.md#7.5)
 8. [Writing a control](custom_controls.md)
     - 8.1 [The least there is to it](custom_controls.md#8.1)
     - 8.2 [Painting](custom_controls.md#8.2)
@@ -173,6 +180,8 @@ The pictures were drawn by UIX, by the program in [samples](samples/main.cpp).
     - 8.4 [Events and size](custom_controls.md#8.4)
     - 8.5 [Painting a panel](custom_controls.md#8.5)
     - 8.6 [Things that move](custom_controls.md#8.6)
+    - 8.7 [For an encoder](custom_controls.md#8.7)
+    - 8.8 [Over everything else](custom_controls.md#8.8)
 9. [Memory](memory.md)
 10. [Configuration](configuration.md)
 11. [Migrating from UIX 1.x](migrating.md)

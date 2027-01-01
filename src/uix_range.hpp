@@ -218,6 +218,10 @@ class slider : public track_control<SurfaceType> {
 
    protected:
     bool holds(bool across) const override { return across != this->upright(); }
+    bool edited_by(edit_keys* out_keys) const override {
+        *out_keys = this->upright() ? edit_keys{key_code::down, key_code::up} : edit_keys{key_code::left, key_code::right};
+        return true;
+    }
     void on_value(int32_t was) override {
         if (was == this->value()) return this->invalidate();
         const int a = this->position(was, room()), b = this->position(this->value(), room());
@@ -364,6 +368,10 @@ class knob : public dial_control<SurfaceType> {
 
    protected:
     bool holds(bool) const override { return true; }
+    bool edited_by(edit_keys* out_keys) const override {
+        *out_keys = edit_keys{key_code::left, key_code::right};
+        return true;
+    }
     bool on_event(const event& e) override {
         bool near;
         switch (e.type) {

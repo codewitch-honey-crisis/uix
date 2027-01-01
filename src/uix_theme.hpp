@@ -243,7 +243,7 @@ struct control_style final : box_style {
     /// @brief What stands out: the filled part of a slider, a switch that's on.
     uix_paint accent;
     /// @brief What's held: the end of a slider, the round part of a switch, the mark on a knob. It's a box with a style
-    /// of its own. (A switch doesn't draw the border, and a knob's mark is only its background.)
+    /// of its own. (A switch doesn't draw the border, and a knob's mark and a check_box's tick are only its background.)
     box_style handle;
     /// @brief The corners' radius of what a handle goes along: all of a switch, and the line of a slider. It's as round as can be to
     /// begin with, whatever radius is. With a handle that's square, or nearly, make it about the same as the handle's.
@@ -269,7 +269,7 @@ struct control_style final : box_style {
 struct control_theme final {
     /// @brief When nothing's happening to it.
     control_style normal;
-    /// @brief While it's pressed.
+    /// @brief While it's pressed, or an encoder's editing it.
     control_style pressed;
     /// @brief When it isn't enabled(), or something that it's in isn't.
     control_style disabled;

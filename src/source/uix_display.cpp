@@ -61,7 +61,7 @@ display_base::~display_base() {
         i = next;
     }
     while (m_tickers != nullptr) stop(*m_tickers);
-    if (m_focus != nullptr) m_focus->m_focused = m_focus->m_focus_shown = false;
+    if (m_focus != nullptr) m_focus->m_focused = m_focus->m_focus_shown = m_focus->m_editing = false;
     if (m_root_container != nullptr) m_root_container->m_display = nullptr;
 }
 void display_base::start(ticker& value) {

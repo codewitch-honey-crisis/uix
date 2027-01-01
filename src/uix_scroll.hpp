@@ -81,7 +81,9 @@ class scroll_area : private ticker {
     int64_t m_goal_x, m_goal_y;
     spoint16 m_grabbed, m_finger;
     uint32_t m_time, m_moved, m_shown;
+    int32_t m_snap_x, m_snap_y;  // what it comes to rest on multiples of, or 0
     bool m_dragging, m_seeking, m_bar;
+    bool m_flung_x, m_flung_y;   // it's going a long way to where it'll rest, so it slows as it would without that
     bool m_across, m_down;       // which ways it can go
 
     void begin(uint32_t now);
@@ -107,6 +109,13 @@ class scroll_area : private ticker {
     virtual void content_dimensions(int32_t* out_width, int32_t* out_height) = 0;
     /// @brief Called when it's moved, or the bars have come or gone, to mark what looks different.
     virtual void on_scroll() = 0;
+    /// @brief Asks where it's to come to rest, when it's let go of. Without an override it's as snap() says.
+    /// @param x where it would come to rest by itself, as the pixels off its left. Change it to where it's to be
+    /// @param y the same, as the pixels off its top
+    /// @return false for it to go on by itself, and stop wherever it does
+    virtual bool settle(int32_t* x, int32_t* y);
+    /// @brief Called when it's been let go of, and is on its way to where settle() said.
+    virtual void on_settle() {}
     /// @brief Keeps it inside its ends, when either size has changed.
     void content_changed();
     /// @brief Scrolls for page up, page down, home and end.
@@ -148,6 +157,13 @@ class scroll_area : private ticker {
     /// @param area where it is, in the coordinates of what scrolls: a control's bounds(), for one in a scroll_panel
     /// @param smooth whether to go there gradually
     void scroll_to(const srect16& area, bool smooth = true);
+    /// @brief Has it come to rest only at certain places when it's let go of: each card of a row of them, or each row of a list.
+    /// @param across how far apart they are across, in pixels, or 0 for anywhere, as it is to begin with
+    /// @param down how far apart they are down, in pixels, or 0 for anywhere
+    void snap(int32_t across, int32_t down) {
+        m_snap_x = across < 0 ? 0 : across;
+        m_snap_y = down < 0 ? 0 : down;
+    }
     /// @brief Whether it's being scrolled, or is still going.
     /// @return true if it is
     bool scrolling() const { return m_dragging || moving(); }

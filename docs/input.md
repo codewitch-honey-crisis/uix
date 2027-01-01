@@ -131,8 +131,11 @@ A control can have it if it's `focusable()`, visible, enabled and on a display. 
 | tab, a joypad's right shoulder | the next one, in the order that they're drawn in, and round again after the last |
 | shift and tab, a joypad's left shoulder | the one before |
 | an arrow, a joypad's pad or left stick | the nearest one that way |
+| an encoder that's turned | the next one, or the one before |
 
 **A control that has it is drawn in the theme's `focused` style, once a key's been used.** Touching something gives it the focus too, but it doesn't look any different for it, so an application with only a touch panel never sees any of this.
+
+**While a [message_box](control_reference.md#4.20) is open, the focus stays in it.**
 
 ![Three buttons and a switch. After a touch, nothing's marked. After tab, the first has a yellow outline. After right and then down, the switch has it](images/focus.png)
 
@@ -211,7 +214,7 @@ steer(pad.axis(0));
 
 ## 6.8 Other devices
 
-Derive from `input` for something that UIX doesn't have. `on_update()` is called at the start of each `display::update()`, and it can raise events of its own. For something with keys, derive from `key_source`, which has the repeating and the focus. Encoders aren't in yet, but one that's read as left, right and enter works as a `key_input`.
+Derive from `input` for something that UIX doesn't have. `on_update()` is called at the start of each `display::update()`, and it can raise events of its own. For something with keys, derive from `key_source`, which has the repeating and the focus. For a knob that turns and can be pressed, there's [`encoder_input`](#6.11).
 
 <a name="6.9"></a>
 
@@ -334,6 +337,46 @@ They return `true` if it's been handled. **Then the gestures after this one get 
 - **`wants_time()`** is for gestures that wait. While it's `true`, [`display::state()`](display.md#2.4) is never `idle`, so only return it when there's something to wait for.
 
 Don't add or remove gestures in a gesture's callback.
+
+<a name="6.11"></a>
+
+## 6.11 Encoders
+
+An encoder is a knob that turns without an end, and can be pressed. **All of an application can be used with only that.** An `encoder_input` asks how far it's been turned, and whether it's down:
+
+```cpp
+static uix::encoder_input wheel([](uix::encoder_data& data, void*) {
+    data.turned = clicks_turned();                    // since the last time. More than 0 is clockwise
+    data.pressed = wheel_is_down();
+});
+disp.add(wheel);
+```
+
+Reading the pins is your driver's job. It's best done with a counter in the hardware or an interrupt, as `update()` can be too seldom to see every click.
+
+![A slider over two buttons. Turned once, the slider has a yellow outline. Pressed, it's blue, as it's being edited. Turned again, its value is higher](images/encoders.png)
+
+| | |
+| --- | --- |
+| turning it | It moves the focus to the next control, or the one before. |
+| pressing it | It presses what has the focus: a button, a switch, a check box. |
+| pressing it on something with a value | It begins to *edit* that. Then turning changes the value, and another press leaves off. |
+| holding it | It goes back. It leaves off editing, or else it's `key_code::escape`, which closes a drop-down or a message box. Your handler on the root panel hears of it otherwise, and could go back a screen. |
+
+Two buttons and a third do as well as a knob: `turned` is 1 for one of them and -1 for the other, when they go down.
+
+**What's being edited is drawn in the theme's `pressed` style.** Sliders, knobs, spin boxes, rollers, lists, tabs, tile views and text boxes on several lines are edited. A drop-down opens with its list being edited already, so it's a press, a turn and a press.
+
+- **There's nothing to type with.** A `text_box` can be read with an encoder, and not written in.
+- **A press is sent when it's let go of**, as until then it could be to hold it. `hold_delay()` is how long that is: 600 milliseconds. With 0, holding it means nothing and a press is sent at once.
+- **For big ranges,** a slider's `step()` is how far a click goes. Or use a [spin_box](control_reference.md#4.18), which goes by digits.
+
+`editing()` says whether a control's being edited, and begins or ends it from code. It ends by itself when the focus moves, and when the display's touched, as both can be used together:
+
+```cpp
+volume.editing(true);                                 // it gets the focus, and the encoder changes it
+if (volume.editing()) title.text("Volume");
+```
 
 [→ Scrolling](scrolling.md)
 

@@ -83,6 +83,29 @@ list1.show(list1.selected());
 
 Each step draws all of the panel again. Most of the time goes there, and to sending it: an SPI panel of 320x240 at 40 MHz takes 31 milliseconds to send, however fast it's drawn. So keep what scrolls simple, give pictures a `cache_allocator()`, and give things that are solid a solid background, as then what's behind them isn't drawn.
 
+<a name="7.5"></a>
+
+## 7.5 Coming to rest in places
+
+`snap(across, down)` is for a row of cards, or anything else where stopping halfway looks wrong. It's how far apart the places are, in pixels, and 0 is for anywhere:
+
+```cpp
+static uix::panel<surface_type> cards[6];
+for (int i = 0; i < 6; ++i) {
+    cards[i].framed(true);
+    cards[i].bounds(uix::srect16(uix::spoint16(int16_t(i * 160), 10), uix::ssize16(150, 120)));
+    scroller.controls().push_back(cards[i]);
+}
+scroller.scroll_ways(true, false);
+scroller.snap(160, 0);                                // at each card's left
+```
+
+It follows the finger as ever, and goes to the nearest of them once it's let go of: a flick goes as far as it would have, and a little more or less. Its end is a place to rest too. What's moved to by [the focus](input.md#6.5) is kept to them as well, and `scroll_to(x, y)` isn't.
+
+A list takes `snap(0, list1.row_height())`, to have no row cut off at the top.
+
+For pages as big as the display, use a [tile_view or a tab_view](control_reference.md#4.21), which go one at a time. They, and the [roller](control_reference.md#4.19), are made with `settle()`, which your own `scroll_area` can override: it's given where it would stop, and says where it's to.
+
 [→ Writing a control](custom_controls.md)
 
 [← Events and input](input.md)

@@ -231,8 +231,8 @@ void pointer_input::on_update(uint32_t now) {
 key_source::~key_source() {
     if (display() != nullptr) display()->remove(*this);
 }
-void key_source::send(key_code key, uint32_t character, uint8_t modifiers, bool down) {
-    if (key == key_code::none || display() == nullptr) return;
+bool key_source::send(key_code key, uint32_t character, uint8_t modifiers, bool down, bool moves) {
+    if (key == key_code::none || display() == nullptr) return false;
     event e = {};
     e.type = down ? event_type::key_press : event_type::key_release;
     e.device = this;
@@ -250,13 +250,13 @@ void key_source::send(key_code key, uint32_t character, uint8_t modifiers, bool 
     } else if (key == m_key && (key != key_code::character || character == m_character || character == 0)) {
         m_key = key_code::none;
     }
-    display()->key(e);
+    return display()->key(e, moves);
 }
 void key_source::repeat_keys(uint32_t now) {
     m_now = now;
     // one at a time, however long it's been: a slow display mustn't run on after the key's let go of
     if (m_key == key_code::none || m_delay == 0 || int32_t(now - m_next_repeat) < 0) return;
-    send(m_key, m_character, m_modifiers, true);
+    (void)send(m_key, m_character, m_modifiers, true);
 }
 void key_input::on_update(uint32_t now) {
     if (m_on_read == nullptr) return repeat_keys(now);
@@ -272,7 +272,7 @@ void key_input::on_update(uint32_t now) {
         first = false;
         for (size_t k = 0; k < data.count && k < key_data::capacity; ++k) {
             const key_data::change& c = data.changes[k];
-            send(c.key, c.character, c.modifiers, c.down);
+            (void)send(c.key, c.character, c.modifiers, c.down);
         }
         if (!data.more || display() == nullptr) break;
     }
@@ -303,6 +303,79 @@ void joypad_input::on_update(uint32_t now) {
             if ((changed >> i & 1u) && (held >> i & 1u) == uint32_t(pass)) send(keys[i], 0, modifier_none, pass != 0);
 }
 
+// ---- encoders ----
+void encoder_input::tap(key_code key, bool moves, bool* out_used) {
+    const bool used = send(key, 0, 0, true, moves);
+    if (out_used != nullptr) *out_used = used;
+    (void)send(key, 0, 0, false);
+}
+void encoder_input::turn(bool more) {
+    control_base* const at = display()->focused();
+    edit_keys keys;
+    if (at != nullptr && at->editing() && at->editable(&keys)) tap(more ? keys.more : keys.less, false, nullptr);
+    else tap(more ? key_code::next : key_code::previous, true, nullptr);
+}
+void encoder_input::press() {
+    control_base* const at = display()->focused();
+    if (at == nullptr) {
+        display()->show_focus(true);
+        (void)display()->focus_next();
+        return;
+    }
+    edit_keys keys;
+    if (at->editing() && at->editable(&keys)) {
+        bool used = false;
+        if (keys.press != key_code::none) tap(keys.press, false, &used);
+        // (unless the press took the focus away, and then it may be gone)
+        if (display() != nullptr && display()->focused() == at && !(keys.stays && used)) (void)at->editing(false);
+        return;
+    }
+    if (at->editing(true)) return;
+    m_entered = true;
+    (void)send(key_code::enter, 0, 0, true);
+    // what it opened, to choose from
+    control_base* const now = display() != nullptr ? display()->focused() : nullptr;
+    if (now != nullptr && now != at && now->editing(true)) m_opened = now;
+}
+void encoder_input::back() {
+    control_base* const at = display()->focused();
+    if (at != nullptr && at->editing() && at != m_opened) (void)at->editing(false);
+    else tap(key_code::escape, true, nullptr);
+}
+void encoder_input::on_update(uint32_t now) {
+    set_now(now);
+    if (m_on_read == nullptr) return;
+    encoder_data data = {};
+    m_on_read(data, m_on_read_state);
+    const auto release = [&]() {
+        if (!m_entered) return;
+        m_entered = false;
+        (void)send(key_code::enter, 0, 0, false);
+    };
+    // (a press that was sent when it was let go of is one that's been seen by now)
+    if (m_hold_delay != 0) release();
+    for (int i = data.turned < 0 ? -int(data.turned) : data.turned; i > 0 && display() != nullptr; --i) turn(data.turned > 0);
+    if (display() == nullptr) return;
+    if (data.pressed && !m_down) {
+        m_down = true;
+        m_held = false;
+        m_since = now;
+        if (m_hold_delay == 0) press();
+    } else if (data.pressed && !m_held && m_hold_delay != 0 && now - m_since >= m_hold_delay) {
+        m_held = true;
+        back();
+    } else if (!data.pressed && m_down) {
+        m_down = false;
+        if (m_hold_delay == 0) release();
+        else if (!m_held) press();
+    }
+}
+void encoder_input::on_remove() {
+    key_source::on_remove();
+    m_opened = nullptr;
+    m_down = m_held = m_entered = false;
+}
+
 // ---- the focus ----
 namespace {
 bool usable(const control_base& c) { return c.visible() && c.enabled(); }
@@ -326,6 +399,7 @@ void display_base::show_focus(bool value) {
     if (m_focus == nullptr || m_focus->m_focus_shown == value) return;
     m_focus->m_focus_shown = value;
     m_focus->invalidate();
+    if (!value) (void)m_focus->editing(false);
 }
 bool display_base::focus(control_base* value, bool reveal) {
     if (value == m_focus) return true;
@@ -341,6 +415,7 @@ bool display_base::focus(control_base* value, bool reveal) {
     if (was != nullptr) {
         was->m_focused = was->m_focus_shown = false;
         was->invalidate();
+        (void)was->editing(false);
         e.type = event_type::blur;
         e.target = was;
         was->raise(e);
@@ -364,11 +439,29 @@ bool display_base::focus(control_base* value, bool reveal) {
     value->raise(e);
     return true;
 }
+// What the focus moves about in: the last thing that's shown over everything and keeps it, or else all of it
+control_base* display_base::scope() const {
+    control_base* in = m_root;
+    for (control_base* c = m_root_container != nullptr ? m_root_container->m_first : nullptr; c != nullptr; c = c->m_next)
+        if (c->m_visible && c->modal()) in = c;
+    return in;
+}
+bool display_base::focus_again(const control_base* value) {
+    control_base* found = nullptr;
+    if (value != nullptr && m_root != nullptr) container_base::each_focusable(*m_root, [&](control_base& c) { found = &c == value ? &c : found; });
+    return found != nullptr && focus(found);
+}
+bool display_base::show_over(control_base& popup) {
+    if (m_root == nullptr || &popup == m_root) return false;
+    popup.bounds(srect16(m_root_container->m_offset, m_root->dimensions()));
+    m_root_container->link(*m_root, popup);
+    return popup.m_parent == m_root;
+}
 bool display_base::focus_next(bool backward) {
     if (m_root == nullptr) return false;
     control_base *first = nullptr, *last = nullptr, *before = nullptr, *after = nullptr;
     bool passed = false;
-    container_base::each_focusable(*m_root, [&](control_base& c) {
+    container_base::each_focusable(*scope(), [&](control_base& c) {
         if (first == nullptr) first = &c;
         if (&c == m_focus) passed = true;
         else if (!passed) before = &c;
@@ -384,7 +477,7 @@ bool display_base::focus_toward(int across, int down) {
     const srect16 from = on_display(*m_focus);
     control_base* best = nullptr;
     int32_t least = 0;
-    container_base::each_focusable(*m_root, [&](control_base& c) {
+    container_base::each_focusable(*scope(), [&](control_base& c) {
         if (&c == m_focus) return;
         const srect16 r = on_display(c);
         // (twice the distance between their middles)
@@ -401,11 +494,12 @@ bool display_base::focus_toward(int across, int down) {
     });
     return best != nullptr && focus(best);
 }
-void display_base::key(event& e) {
-    e.target = m_focus != nullptr ? m_focus : m_root;
-    if (e.target == nullptr) return;
+bool display_base::key(event& e, bool moves) {
+    e.target = m_focus != nullptr ? m_focus : scope();
+    if (e.target == nullptr) return false;
     if (e.type == event_type::key_press) show_focus(true);
-    if (e.target->raise(e) || e.type != event_type::key_press) return;
+    if (e.target->raise(e)) return true;
+    if (!moves || e.type != event_type::key_press) return false;
     switch (e.key) {
         case key_code::tab: (void)focus_next((e.modifiers & modifier_shift) != 0); break;
         case key_code::next: (void)focus_next(); break;
@@ -416,5 +510,6 @@ void display_base::key(event& e) {
         case key_code::down: (void)focus_toward(0, 1); break;
         default: break;
     }
+    return false;
 }
 }  // namespace uix

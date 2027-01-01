@@ -14,6 +14,8 @@ bool read_mouse(int* out_x, int* out_y, bool* out_button);
 bool next_key(int* out_code, bool* out_down);
 bool left_is_down();
 bool a_is_down();
+int16_t clicks_turned();
+bool wheel_is_down();
 int16_t stick_x();
 int16_t stick_y();
 void jump();

@@ -10,7 +10,7 @@ A user interface library for embedded and IoT devices, drawn with [gfx](https://
 
 ![The same controls in the dark theme and in the light one](docs/images/gallery.png)
 
-**This is uix 2, and is still in active development.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, gestures, mice, keyboards and joypads. Animation, encoders and layouts are still to come.
+**This is uix 2, and is still in active development.** So far there's the display (its buffers, the areas to draw and the flushes, in partial and direct modes), a suite of controls, themes with gradients, textures and shadows, events, touch, gestures, mice, keyboards, joypads and encoders. Animation and layouts are still to come.
 
 ```cpp
 using display_type = uix::display<gfx::rgb_pixel<16, gfx::endian::big>>;
@@ -40,6 +40,8 @@ disp.root(main_panel);
 | `knob` | turns with the finger |
 | `gauge` | shows a value with an arc, a needle or both |
 | `switch_control` | on or off, level or upright |
+| `check_box`, `radio_button` | something to tick, with text beside it. A `radio_group` has one of its buttons chosen at a time |
+| `spin_box` | a number, with less and more at its ends. It can have decimals, and keys change it a digit at a time |
 | `image_box` | PNG, JPEG, SVG or TinyVG, sized to fit. With a `cache_allocator()` it's decoded once |
 | `icon_box` | an alpha map in the theme's color, or yours |
 | `graph` | lines that scroll over a grid, of the same length or not. With a `cache_allocator()` only what's new is drawn |
@@ -47,10 +49,13 @@ disp.root(main_panel);
 | `battery` | with a low level and charging, level or upright |
 | `list` | rows of text that scroll, as many as you like. `selectable()` keeps one marked |
 | `drop_down` | one of several things, from a list that opens over everything else |
+| `roller` | one of several things, on a wheel that comes to rest on a row |
+| `message_box` | a question over everything else, with up to three buttons |
 | `text_box` | text to edit, on one line or on several, in an array of yours or in memory that grows. It can hide a password |
 | `keyboard` | an onscreen one, in any font. Its layout is US English, or yours |
 | `console` | a terminal, with VT102 and ANSI codes, 16 colors to 24-bit, a history, and what ANSI art needs |
-| `scroll_panel` | other controls, that scroll by touch: across, down or both |
+| `scroll_panel` | other controls, that scroll by touch: across, down or both. It can come to rest only in certain places |
+| `tab_view`, `tile_view` | pages to swipe between, with tabs or on a grid |
 | `panel` | other controls |
 | `painter` | whatever a callback paints. Or derive from `control` |
 
@@ -77,7 +82,9 @@ main_panel.on_event_callback([](const uix::event& e, uix::control_base& sender, 
 disp.add(touch);
 ```
 
-`key_input` and `joypad_input` are the same, for keyboards and joypads. The docs have [those, mice and the focus](docs/input.md#6.4).
+`key_input`, `joypad_input` and `encoder_input` are the same, for keyboards, joypads and encoders. The docs have [those, mice and the focus](docs/input.md#6.4).
+
+**With only an encoder,** turning it moves the focus, and pressing it presses what's there or begins to change its value. [It's enough for a whole application](docs/input.md#6.11).
 
 **Gestures** are taps, long presses, swipes and pinches, and [ones of your own](docs/input.md#6.10). A `gesture_recognizer` makes them out of a control's events, and they work along with scrolling.
 
